@@ -1,0 +1,320 @@
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Eye, EyeOff, Mail, Lock, User, Phone } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
+
+type AuthMode = 'signin' | 'signup' | 'confirm';
+
+export default function AuthPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialMode = searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
+  const { signIn, signUp, confirmSignUp } = useAuth();
+
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState('');
+
+  // Form fields
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [confirmCode, setConfirmCode] = useState('');
+
+  const handleSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password) {
+      toast.error('Please fill in all fields');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await signIn(email, password);
+      toast.success('Welcome back!');
+      navigate('/');
+    } catch (error: any) {
+      const message = error.message || 'Failed to sign in';
+      if (message.includes('not confirmed')) {
+        setPendingEmail(email);
+        setMode('confirm');
+        toast.error('Please confirm your email first');
+      } else {
+        toast.error(message);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSignUp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password || !name) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    if (password.length < 8) {
+      toast.error('Password must be at least 8 characters');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await signUp(email, password, name, phone || undefined);
+      setPendingEmail(email);
+      setMode('confirm');
+      toast.success('Check your email for confirmation code');
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to create account');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleConfirm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!confirmCode) {
+      toast.error('Please enter the confirmation code');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await confirmSignUp(pendingEmail, confirmCode);
+      toast.success('Email confirmed! Please sign in.');
+      setMode('signin');
+      setEmail(pendingEmail);
+      setPassword('');
+    } catch (error: any) {
+      toast.error(error.message || 'Invalid confirmation code');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
+      {/* Header */}
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="pt-12 pb-8 px-6 text-center gradient-hero"
+      >
+        <div className="w-20 h-20 rounded-2xl gradient-primary flex items-center justify-center mx-auto mb-4 shadow-glow">
+          <span className="text-4xl">🥬</span>
+        </div>
+        <h1 className="text-2xl font-bold mb-1">
+          {mode === 'signin' ? 'Welcome Back' : mode === 'signup' ? 'Create Account' : 'Confirm Email'}
+        </h1>
+        <p className="text-muted-foreground">
+          {mode === 'signin'
+            ? 'Sign in to continue shopping'
+            : mode === 'signup'
+            ? 'Join Saaga Groceries today'
+            : 'Enter the code sent to your email'}
+        </p>
+      </motion.div>
+
+      {/* Form */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+        className="flex-1 px-6 py-8"
+      >
+        {mode === 'signin' && (
+          <form onSubmit={handleSignIn} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <div className="relative">
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-12"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <div className="relative">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pl-12 pr-12"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+            </div>
+
+            <Button type="submit" size="xl" className="w-full" disabled={isLoading}>
+              {isLoading ? 'Signing in...' : 'Sign In'}
+            </Button>
+
+            <p className="text-center text-sm text-muted-foreground">
+              Don't have an account?{' '}
+              <button
+                type="button"
+                onClick={() => setMode('signup')}
+                className="text-primary font-semibold hover:underline"
+              >
+                Sign Up
+              </button>
+            </p>
+          </form>
+        )}
+
+        {mode === 'signup' && (
+          <form onSubmit={handleSignUp} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Full Name</Label>
+              <div className="relative">
+                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  id="name"
+                  type="text"
+                  placeholder="Enter your full name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="pl-12"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <div className="relative">
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-12"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="phone">Phone (Optional)</Label>
+              <div className="relative">
+                <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  id="phone"
+                  type="tel"
+                  placeholder="+65 1234 5678"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="pl-12"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <div className="relative">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Create a password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pl-12 pr-12"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+              <p className="text-xs text-muted-foreground">Must be at least 8 characters</p>
+            </div>
+
+            <Button type="submit" size="xl" className="w-full" disabled={isLoading}>
+              {isLoading ? 'Creating account...' : 'Create Account'}
+            </Button>
+
+            <p className="text-center text-sm text-muted-foreground">
+              Already have an account?{' '}
+              <button
+                type="button"
+                onClick={() => setMode('signin')}
+                className="text-primary font-semibold hover:underline"
+              >
+                Sign In
+              </button>
+            </p>
+          </form>
+        )}
+
+        {mode === 'confirm' && (
+          <form onSubmit={handleConfirm} className="space-y-4">
+            <p className="text-center text-sm text-muted-foreground mb-6">
+              We've sent a confirmation code to <strong>{pendingEmail}</strong>
+            </p>
+
+            <div className="space-y-2">
+              <Label htmlFor="code">Confirmation Code</Label>
+              <Input
+                id="code"
+                type="text"
+                placeholder="Enter 6-digit code"
+                value={confirmCode}
+                onChange={(e) => setConfirmCode(e.target.value)}
+                className="text-center text-2xl tracking-widest"
+                maxLength={6}
+              />
+            </div>
+
+            <Button type="submit" size="xl" className="w-full" disabled={isLoading}>
+              {isLoading ? 'Confirming...' : 'Confirm Email'}
+            </Button>
+
+            <p className="text-center text-sm text-muted-foreground">
+              Didn't receive the code?{' '}
+              <button type="button" className="text-primary font-semibold hover:underline">
+                Resend
+              </button>
+            </p>
+          </form>
+        )}
+      </motion.div>
+
+      {/* Skip for now */}
+      <div className="p-6 pt-0">
+        <button
+          onClick={() => navigate('/')}
+          className="w-full text-center text-sm text-muted-foreground hover:text-foreground"
+        >
+          Skip for now
+        </button>
+      </div>
+    </div>
+  );
+}
