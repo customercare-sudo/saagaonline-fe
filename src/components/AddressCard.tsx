@@ -53,11 +53,10 @@ export function AddressCard({
         </div>
 
         <div className="flex-1 min-w-0">
-          <h3 className="font-semibold">{address.name}</h3>
-          <p className="text-sm text-foreground mt-1">{address.recipientName}</p>
+          <h3 className="font-semibold">{address.fullName}</h3>
           <p className="text-sm text-muted-foreground mt-1">
-            {address.street}
-            {address.unit && `, ${address.unit}`}
+            {address.addressLine1}
+            {address.addressLine2 && `, ${address.addressLine2}`}
           </p>
           <p className="text-sm text-muted-foreground">
             {address.city}, {address.postalCode}

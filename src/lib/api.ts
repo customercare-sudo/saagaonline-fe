@@ -207,13 +207,12 @@ export interface CartItemResponse {
 }
 
 export interface ShippingAddress {
-  name: string;
-  phone: string;
-  street: string;
-  unit?: string;
+  fullName: string;
+  addressLine1: string;
+  addressLine2?: string;
   city: string;
   postalCode: string;
-  country: string;
+  phone: string;
 }
 
 export interface CreateOrderRequest {
@@ -270,14 +269,12 @@ export interface PaymentConfirmResponse {
 export interface Address {
   addressId: string;
   userId: string;
-  name: string;
-  recipientName: string;
-  phone: string;
-  street: string;
-  unit?: string;
+  fullName: string;
+  addressLine1: string;
+  addressLine2?: string;
   city: string;
   postalCode: string;
-  country: string;
+  phone: string;
   isDefault: boolean;
 }
 
@@ -287,14 +284,12 @@ export interface AddressesResponse {
 }
 
 export interface CreateAddressRequest {
-  name: string;
-  recipientName: string;
-  phone: string;
-  street: string;
-  unit?: string;
+  fullName: string;
+  addressLine1: string;
+  addressLine2?: string;
   city: string;
   postalCode: string;
-  country: string;
+  phone: string;
   isDefault?: boolean;
 }
 

@@ -98,11 +98,14 @@ export default function HomePage() {
         className="sticky top-0 z-40 bg-background/95 backdrop-blur-xl px-4 pt-4 pb-3 safe-top"
       >
         <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <img src={logo} alt="Saaga Online" className="w-10 h-10 rounded-xl object-contain" />
+          <div className="flex items-center gap-3">
+            <img src={logo} alt="Saaga Online" className="w-14 h-14 rounded-2xl object-cover shadow-md" />
             <div>
-              <p className="text-xs text-muted-foreground">Deliver to</p>
-              <button className="flex items-center gap-1 font-semibold text-sm">
+              <h1 className="font-bold text-lg leading-tight">Saaga Online</h1>
+              <button 
+                onClick={() => navigate(isAuthenticated ? '/addresses' : '/auth')}
+                className="flex items-center gap-1 text-muted-foreground text-sm hover:text-primary transition-colors"
+              >
                 <MapPin className="w-3.5 h-3.5 text-primary" />
                 {isAuthenticated ? 'Home' : 'Select Location'}
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -132,19 +135,16 @@ export default function HomePage() {
         animate={{ opacity: 1, scale: 1 }}
         className="px-4 mt-4"
       >
-        <div className="relative overflow-hidden rounded-3xl gradient-primary p-6 min-h-[140px]">
-          <div className="relative z-10">
-            <p className="text-primary-foreground/80 text-sm font-medium">Special Offer</p>
-            <h2 className="text-2xl font-bold text-primary-foreground mt-1">
-              Fresh Vegetables
-            </h2>
-            <p className="text-primary-foreground/90 text-sm mt-1">Up to 25% off</p>
-            <Button size="sm" variant="secondary" className="mt-3">
+        <div className="relative overflow-hidden rounded-2xl gradient-primary p-4">
+          <div className="relative z-10 flex items-center justify-between">
+            <div>
+              <p className="text-primary-foreground/80 text-xs font-medium">Special Offer</p>
+              <h2 className="text-lg font-bold text-primary-foreground">Fresh Vegetables</h2>
+              <p className="text-primary-foreground/90 text-xs">Up to 25% off</p>
+            </div>
+            <Button size="sm" variant="secondary">
               Shop Now
             </Button>
-          </div>
-          <div className="absolute right-0 bottom-0 opacity-20 text-8xl">
-            🥬
           </div>
         </div>
       </motion.section>
