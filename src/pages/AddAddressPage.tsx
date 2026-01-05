@@ -16,14 +16,12 @@ export default function AddAddressPage() {
   const [isLoading, setIsLoading] = useState(false);
 
   const [formData, setFormData] = useState({
-    name: '',
-    recipientName: '',
+    fullName: '',
     phone: '',
-    street: '',
-    unit: '',
+    addressLine1: '',
+    addressLine2: '',
     city: 'Singapore',
     postalCode: '',
-    country: 'Singapore',
     isDefault: false,
   });
 
@@ -34,14 +32,22 @@ export default function AddAddressPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.name || !formData.recipientName || !formData.phone || !formData.street || !formData.postalCode) {
+    if (!formData.fullName || !formData.phone || !formData.addressLine1 || !formData.postalCode) {
       toast.error('Please fill in all required fields');
       return;
     }
 
     setIsLoading(true);
     try {
-      await addressesApi.create(formData);
+      await addressesApi.create({
+        fullName: formData.fullName,
+        phone: formData.phone,
+        addressLine1: formData.addressLine1,
+        addressLine2: formData.addressLine2 || undefined,
+        city: formData.city,
+        postalCode: formData.postalCode,
+        isDefault: formData.isDefault,
+      });
       toast.success('Address added successfully');
       navigate(-1);
     } catch (error) {
@@ -67,22 +73,12 @@ export default function AddAddressPage() {
         className="px-4 mt-4 space-y-4"
       >
         <div className="space-y-2">
-          <Label htmlFor="name">Address Label *</Label>
+          <Label htmlFor="fullName">Full Name *</Label>
           <Input
-            id="name"
-            placeholder="e.g., Home, Office"
-            value={formData.name}
-            onChange={(e) => handleChange('name', e.target.value)}
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="recipientName">Recipient Name *</Label>
-          <Input
-            id="recipientName"
+            id="fullName"
             placeholder="Full name"
-            value={formData.recipientName}
-            onChange={(e) => handleChange('recipientName', e.target.value)}
+            value={formData.fullName}
+            onChange={(e) => handleChange('fullName', e.target.value)}
           />
         </div>
 
@@ -98,22 +94,22 @@ export default function AddAddressPage() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="street">Street Address *</Label>
+          <Label htmlFor="addressLine1">Address Line 1 *</Label>
           <Input
-            id="street"
+            id="addressLine1"
             placeholder="Street name and number"
-            value={formData.street}
-            onChange={(e) => handleChange('street', e.target.value)}
+            value={formData.addressLine1}
+            onChange={(e) => handleChange('addressLine1', e.target.value)}
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="unit">Unit Number</Label>
+          <Label htmlFor="addressLine2">Address Line 2</Label>
           <Input
-            id="unit"
-            placeholder="#12-34"
-            value={formData.unit}
-            onChange={(e) => handleChange('unit', e.target.value)}
+            id="addressLine2"
+            placeholder="Unit number, building name (optional)"
+            value={formData.addressLine2}
+            onChange={(e) => handleChange('addressLine2', e.target.value)}
           />
         </div>
 

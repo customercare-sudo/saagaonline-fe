@@ -73,13 +73,12 @@ export default function CheckoutPage() {
           subtotal: item.subtotal || (item.product?.price || 0) * item.quantity,
         })),
         shippingAddress: {
-          name: selectedAddress.recipientName,
-          phone: selectedAddress.phone,
-          street: selectedAddress.street,
-          unit: selectedAddress.unit,
+          fullName: selectedAddress.fullName,
+          addressLine1: selectedAddress.addressLine1,
+          addressLine2: selectedAddress.addressLine2,
           city: selectedAddress.city,
           postalCode: selectedAddress.postalCode,
-          country: selectedAddress.country,
+          phone: selectedAddress.phone,
         },
         paymentMethod: 'stripe',
         paymentIntentId: paymentIntent.paymentIntentId,
@@ -235,10 +234,10 @@ export default function CheckoutPage() {
                     Change
                   </button>
                 </div>
-                <p className="font-medium">{selectedAddress.recipientName}</p>
+                <p className="font-medium">{selectedAddress.fullName}</p>
                 <p className="text-sm text-muted-foreground">
-                  {selectedAddress.street}
-                  {selectedAddress.unit && `, ${selectedAddress.unit}`}
+                  {selectedAddress.addressLine1}
+                  {selectedAddress.addressLine2 && `, ${selectedAddress.addressLine2}`}
                 </p>
                 <p className="text-sm text-muted-foreground">{selectedAddress.city}, {selectedAddress.postalCode}</p>
               </div>
