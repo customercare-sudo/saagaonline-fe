@@ -99,7 +99,7 @@ export default function HomePage() {
       >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <img src={logo} alt="Saaga Online" className="w-14 h-14 rounded-2xl object-cover shadow-md" />
+            <img src={logo} alt="Saaga Online" className="w-14 h-14 rounded-lg object-contain aspect-square bg-white shadow-md" />
             <div>
               <h1 className="font-bold text-lg leading-tight">Saaga Online</h1>
               <button 
