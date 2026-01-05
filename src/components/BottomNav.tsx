@@ -15,8 +15,9 @@ const navItems = [
 
 export function BottomNav() {
   const location = useLocation();
-  const { itemCount } = useCart();
+  const cart = useCart();
   const { isAuthenticated } = useAuth();
+  const itemCount = cart?.itemCount ?? 0;
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-xl border-t border-border safe-bottom">
