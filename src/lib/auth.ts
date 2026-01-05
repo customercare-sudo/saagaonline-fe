@@ -7,8 +7,8 @@ import {
 } from 'amazon-cognito-identity-js';
 
 const COGNITO_CONFIG = {
-  UserPoolId: 'ap-southeast-1_iORsaH7z5',
-  ClientId: '1okf8v98qb005jvr14lalhankj',
+  UserPoolId: 'ap-southeast-1_1BQKFzF5m',
+  ClientId: '55rqmd54dphlke870t28ma9nju',
 };
 
 const userPool = new CognitoUserPool(COGNITO_CONFIG);

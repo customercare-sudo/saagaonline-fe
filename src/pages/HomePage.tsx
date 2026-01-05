@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { productsApi, categoriesApi, Product, Category } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
+import logo from '@/assets/logo.jpg';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -98,9 +99,7 @@ export default function HomePage() {
       >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
-              <span className="text-xl">🥬</span>
-            </div>
+            <img src={logo} alt="Saaga Online" className="w-10 h-10 rounded-xl object-contain" />
             <div>
               <p className="text-xs text-muted-foreground">Deliver to</p>
               <button className="flex items-center gap-1 font-semibold text-sm">

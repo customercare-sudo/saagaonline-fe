@@ -1,4 +1,4 @@
-const BASE_URL = 'https://0vdwl01ssb.execute-api.ap-southeast-1.amazonaws.com/dev';
+const BASE_URL = 'https://cfrgxy85j4.execute-api.ap-southeast-1.amazonaws.com/dev';
 
 class ApiClient {
   private getAuthHeader(): HeadersInit {
