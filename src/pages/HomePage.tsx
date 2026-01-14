@@ -1,15 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Bell, MapPin, ChevronRight, Sparkles, TrendingUp, Clock, Gift } from 'lucide-react';
+import { Search, Bell, MapPin, ChevronRight, Sparkles, TrendingUp, Clock, Gift, Truck, Calendar } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ProductCard } from '@/components/ProductCard';
 import { CategoryCard } from '@/components/CategoryCard';
 import { ProductCardSkeleton } from '@/components/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { productsApi, categoriesApi, Product, Category } from '@/lib/api';
+import { productsApi, categoriesApi, shippingDatesApi, Product, Category } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import logo from '@/assets/logo.jpg';
+import { format, parseISO } from 'date-fns';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -24,11 +25,7 @@ const itemVariants = {
   show: { opacity: 1, y: 0 },
 };
 
-const bannerSlides = [
-  { title: 'Fresh Vegetables', subtitle: 'Up to 25% off', color: 'from-primary to-primary/80', icon: '🥬' },
-  { title: 'Organic Fruits', subtitle: 'New arrivals', color: 'from-accent to-accent/80', icon: '🍎' },
-  { title: 'Daily Essentials', subtitle: 'Best prices', color: 'from-warning to-warning/80', icon: '🛒' },
-];
+type QuickAction = 'trending' | 'recent' | 'deals' | null;
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -40,23 +37,63 @@ export default function HomePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [currentBanner, setCurrentBanner] = useState(0);
+  const [activeQuickAction, setActiveQuickAction] = useState<QuickAction>(null);
+  const [nextShippingDate, setNextShippingDate] = useState<string | null>(null);
+
+  // Create banner slides from categories
+  const bannerSlides = useMemo(() => {
+    const categoryIcons: Record<string, string> = {
+      'Vegetables': '🥬',
+      'Fruits': '🍎',
+      'Dairy': '🥛',
+      'Meat': '🥩',
+      'Seafood': '🐟',
+      'Bakery': '🍞',
+      'Beverages': '🧃',
+      'Snacks': '🍿',
+      'Frozen': '🧊',
+      'Pantry': '🥫',
+      'default': '🛒'
+    };
+    
+    const colors = [
+      'from-primary to-primary/80',
+      'from-accent to-accent/80',
+      'from-warning to-warning/80',
+    ];
+
+    if (categories.length === 0) {
+      return [{ title: 'Welcome', subtitle: 'Shop with us', color: colors[0], icon: '🛒', slug: '' }];
+    }
+    
+    return categories.slice(0, 3).map((cat, idx) => ({
+      title: cat.name,
+      subtitle: `${cat.productCount || 0}+ products`,
+      color: colors[idx % colors.length],
+      icon: categoryIcons[cat.name] || categoryIcons['default'],
+      slug: cat.slug,
+    }));
+  }, [categories]);
 
   // Auto-rotate banners
   useEffect(() => {
+    if (bannerSlides.length <= 1) return;
     const interval = setInterval(() => {
       setCurrentBanner((prev) => (prev + 1) % bannerSlides.length);
     }, 4000);
     return () => clearInterval(interval);
-  }, []);
+  }, [bannerSlides.length]);
 
   useEffect(() => {
     loadData();
+    loadShippingDate();
   }, []);
 
   useEffect(() => {
     if (selectedCategory) {
       loadProductsByCategory(selectedCategory);
-    } else {
+      setActiveQuickAction(null);
+    } else if (!activeQuickAction) {
       loadAllProducts();
     }
   }, [selectedCategory]);
@@ -84,6 +121,19 @@ export default function HomePage() {
     }
   };
 
+  const loadShippingDate = async () => {
+    try {
+      const res = await shippingDatesApi.getAvailable();
+      if (res.nextAvailable) {
+        setNextShippingDate(res.nextAvailable);
+      } else if (res.dates && res.dates.length > 0) {
+        setNextShippingDate(res.dates[0].date);
+      }
+    } catch (error) {
+      console.error('Failed to load shipping dates:', error);
+    }
+  };
+
   const loadProductsByCategory = async (category: string) => {
     try {
       const res = await productsApi.getByCategory(category);
@@ -102,10 +152,61 @@ export default function HomePage() {
     }
   };
 
+  const handleQuickAction = async (action: QuickAction) => {
+    if (action === activeQuickAction) {
+      setActiveQuickAction(null);
+      setSelectedCategory(null);
+      loadAllProducts();
+      return;
+    }
+
+    setActiveQuickAction(action);
+    setSelectedCategory(null);
+    setIsLoading(true);
+
+    try {
+      let res;
+      switch (action) {
+        case 'trending':
+          res = await productsApi.getAll({ sort: 'popular', limit: 20 });
+          break;
+        case 'recent':
+          res = await productsApi.getAll({ sort: 'newest', limit: 20 });
+          break;
+        case 'deals':
+          res = await productsApi.getAll({ featured: true, limit: 20 });
+          break;
+        default:
+          res = await productsApi.getAll({ limit: 30 });
+      }
+      setAllProducts(filterInStockProducts(res.products || []));
+    } catch (error) {
+      console.error('Failed to load products:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
       navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+    }
+  };
+
+  const handleBannerClick = (idx: number) => {
+    const slide = bannerSlides[idx];
+    if (slide.slug) {
+      setSelectedCategory(slide.title);
+    }
+  };
+
+  const formatShippingDate = (dateStr: string) => {
+    try {
+      const date = parseISO(dateStr);
+      return format(date, 'EEE, MMM d');
+    } catch {
+      return dateStr;
     }
   };
 
@@ -165,6 +266,29 @@ export default function HomePage() {
         </form>
       </motion.header>
 
+      {/* Next Shipping Date Banner */}
+      {nextShippingDate && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mx-4 mt-3 p-3 bg-success/10 border border-success/20 rounded-xl flex items-center gap-3"
+        >
+          <div className="w-10 h-10 rounded-full bg-success/20 flex items-center justify-center">
+            <Truck className="w-5 h-5 text-success" />
+          </div>
+          <div className="flex-1">
+            <p className="text-xs text-muted-foreground">Next Delivery</p>
+            <div className="flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-success" />
+              <span className="font-semibold text-sm">{formatShippingDate(nextShippingDate)}</span>
+            </div>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => navigate('/cart')}>
+            Order Now
+          </Button>
+        </motion.div>
+      )}
+
       {/* Animated Hero Banner Carousel */}
       <motion.section
         initial={{ opacity: 0, scale: 0.95 }}
@@ -179,7 +303,8 @@ export default function HomePage() {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -100 }}
               transition={{ duration: 0.5, ease: 'easeInOut' }}
-              className={`relative p-5 bg-gradient-to-r ${bannerSlides[currentBanner].color}`}
+              className={`relative p-5 bg-gradient-to-r ${bannerSlides[currentBanner]?.color || 'from-primary to-primary/80'} cursor-pointer`}
+              onClick={() => handleBannerClick(currentBanner)}
             >
               <div className="relative z-10 flex items-center justify-between">
                 <div>
@@ -190,7 +315,7 @@ export default function HomePage() {
                     className="text-primary-foreground/80 text-xs font-medium flex items-center gap-1"
                   >
                     <Sparkles className="w-3 h-3" />
-                    Special Offer
+                    Shop Now
                   </motion.p>
                   <motion.h2 
                     initial={{ opacity: 0, y: 10 }}
@@ -198,7 +323,7 @@ export default function HomePage() {
                     transition={{ delay: 0.3 }}
                     className="text-xl font-bold text-primary-foreground"
                   >
-                    {bannerSlides[currentBanner].title}
+                    {bannerSlides[currentBanner]?.title}
                   </motion.h2>
                   <motion.p 
                     initial={{ opacity: 0, y: 10 }}
@@ -206,7 +331,7 @@ export default function HomePage() {
                     transition={{ delay: 0.4 }}
                     className="text-primary-foreground/90 text-sm"
                   >
-                    {bannerSlides[currentBanner].subtitle}
+                    {bannerSlides[currentBanner]?.subtitle}
                   </motion.p>
                 </div>
                 <motion.div
@@ -214,7 +339,7 @@ export default function HomePage() {
                   transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
                   className="text-5xl"
                 >
-                  {bannerSlides[currentBanner].icon}
+                  {bannerSlides[currentBanner]?.icon}
                 </motion.div>
               </div>
               <motion.div
@@ -223,7 +348,7 @@ export default function HomePage() {
                 transition={{ delay: 0.5 }}
               >
                 <Button size="sm" variant="secondary" className="mt-3">
-                  Shop Now
+                  Explore
                 </Button>
               </motion.div>
             </motion.div>
@@ -254,9 +379,9 @@ export default function HomePage() {
       >
         <div className="grid grid-cols-3 gap-3">
           {[
-            { icon: TrendingUp, label: 'Trending', color: 'bg-accent/10 text-accent' },
-            { icon: Clock, label: 'Recent', color: 'bg-primary/10 text-primary' },
-            { icon: Gift, label: 'Deals', color: 'bg-warning/10 text-warning' },
+            { icon: TrendingUp, label: 'Trending', color: 'bg-accent/10 text-accent', action: 'trending' as QuickAction },
+            { icon: Clock, label: 'Recent', color: 'bg-primary/10 text-primary', action: 'recent' as QuickAction },
+            { icon: Gift, label: 'Deals', color: 'bg-warning/10 text-warning', action: 'deals' as QuickAction },
           ].map((item, idx) => (
             <motion.button
               key={item.label}
@@ -265,7 +390,12 @@ export default function HomePage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 + idx * 0.1 }}
-              className={`flex flex-col items-center gap-1.5 p-3 rounded-xl ${item.color} shadow-sm`}
+              onClick={() => handleQuickAction(item.action)}
+              className={`flex flex-col items-center gap-1.5 p-3 rounded-xl shadow-sm transition-all ${
+                activeQuickAction === item.action 
+                  ? 'ring-2 ring-primary bg-primary/20' 
+                  : item.color
+              }`}
             >
               <item.icon className="w-5 h-5" />
               <span className="text-xs font-medium">{item.label}</span>
@@ -295,8 +425,12 @@ export default function HomePage() {
           <motion.div variants={itemVariants}>
             <CategoryCard
               category={{ id: 'all', name: 'All', slug: 'all', productCount: 0 }}
-              isActive={!selectedCategory}
-              onClick={() => setSelectedCategory(null)}
+              isActive={!selectedCategory && !activeQuickAction}
+              onClick={() => {
+                setSelectedCategory(null);
+                setActiveQuickAction(null);
+                loadAllProducts();
+              }}
             />
           </motion.div>
           {categories.map((category, idx) => (
@@ -308,7 +442,10 @@ export default function HomePage() {
               <CategoryCard
                 category={category}
                 isActive={selectedCategory === category.name}
-                onClick={() => setSelectedCategory(category.name)}
+                onClick={() => {
+                  setSelectedCategory(category.name);
+                  setActiveQuickAction(null);
+                }}
               />
             </motion.div>
           ))}
@@ -316,7 +453,7 @@ export default function HomePage() {
       </motion.section>
 
       {/* Featured Products with enhanced animations */}
-      {!selectedCategory && featuredProducts.length > 0 && (
+      {!selectedCategory && !activeQuickAction && featuredProducts.length > 0 && (
         <motion.section
           variants={containerVariants}
           initial="hidden"
@@ -369,7 +506,11 @@ export default function HomePage() {
       >
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-bold text-lg">
-            {selectedCategory || 'All Products'}
+            {activeQuickAction 
+              ? activeQuickAction === 'trending' ? 'Trending Products'
+                : activeQuickAction === 'recent' ? 'Recently Added'
+                : 'Special Deals'
+              : selectedCategory || 'All Products'}
           </h2>
           <span className="text-xs text-muted-foreground bg-secondary px-2 py-1 rounded-full">
             {allProducts.length} items

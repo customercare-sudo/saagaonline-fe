@@ -57,7 +57,7 @@ export default function CartPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-44">
+    <div className="min-h-screen bg-background pb-56">
       <PageHeader
         title="Cart"
         subtitle={`${itemCount} item${itemCount !== 1 ? 's' : ''}`}

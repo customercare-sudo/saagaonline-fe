@@ -140,7 +140,21 @@ export const userApi = {
   updateProfile: (data: Partial<UserProfile>) => api.put<UserProfile>('/user/profile', data),
 };
 
+// Shipping Dates API
+export const shippingDatesApi = {
+  getAvailable: () => api.get<ShippingDatesResponse>('/shipping-dates/available', false),
+};
+
 // Types
+export interface ShippingDate {
+  date: string;
+  slots?: string[];
+}
+
+export interface ShippingDatesResponse {
+  dates: ShippingDate[];
+  nextAvailable?: string;
+}
 export interface Product {
   id: string;
   name: string;
