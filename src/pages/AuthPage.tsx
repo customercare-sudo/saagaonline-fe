@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff, Mail, Lock, User, Phone } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, User, Phone, KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
+import { authService } from '@/lib/auth';
 import { toast } from 'sonner';
+import logo from '@/assets/logo.jpg';
 
-type AuthMode = 'signin' | 'signup' | 'confirm';
+type AuthMode = 'signin' | 'signup' | 'confirm' | 'forgot' | 'resetPassword';
 
 export default function AuthPage() {
   const navigate = useNavigate();
@@ -24,9 +26,11 @@ export default function AuthPage() {
   // Form fields
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [confirmCode, setConfirmCode] = useState('');
+  const [resetCode, setResetCode] = useState('');
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,6 +104,87 @@ export default function AuthPage() {
     }
   };
 
+  const handleResendCode = async () => {
+    if (!pendingEmail) return;
+    setIsLoading(true);
+    try {
+      await authService.resendConfirmationCode(pendingEmail);
+      toast.success('Confirmation code resent!');
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to resend code');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) {
+      toast.error('Please enter your email');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await authService.forgotPassword(email);
+      setPendingEmail(email);
+      setMode('resetPassword');
+      toast.success('Password reset code sent to your email');
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to send reset code');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetCode || !newPassword) {
+      toast.error('Please fill in all fields');
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      toast.error('Password must be at least 8 characters');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await authService.confirmPassword(pendingEmail, resetCode, newPassword);
+      toast.success('Password reset successful! Please sign in.');
+      setMode('signin');
+      setEmail(pendingEmail);
+      setPassword('');
+      setResetCode('');
+      setNewPassword('');
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to reset password');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const getTitle = () => {
+    switch (mode) {
+      case 'signin': return 'Welcome Back';
+      case 'signup': return 'Create Account';
+      case 'confirm': return 'Confirm Email';
+      case 'forgot': return 'Forgot Password';
+      case 'resetPassword': return 'Reset Password';
+    }
+  };
+
+  const getSubtitle = () => {
+    switch (mode) {
+      case 'signin': return 'Sign in to continue shopping';
+      case 'signup': return 'Join Saaga Online today';
+      case 'confirm': return 'Enter the code sent to your email';
+      case 'forgot': return 'We\'ll send you a reset code';
+      case 'resetPassword': return 'Enter the code and your new password';
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
@@ -108,19 +193,14 @@ export default function AuthPage() {
         animate={{ opacity: 1, y: 0 }}
         className="pt-12 pb-8 px-6 text-center gradient-hero"
       >
-        <div className="w-20 h-20 rounded-2xl gradient-primary flex items-center justify-center mx-auto mb-4 shadow-glow">
-          <span className="text-4xl">🥬</span>
-        </div>
-        <h1 className="text-2xl font-bold mb-1">
-          {mode === 'signin' ? 'Welcome Back' : mode === 'signup' ? 'Create Account' : 'Confirm Email'}
-        </h1>
-        <p className="text-muted-foreground">
-          {mode === 'signin'
-            ? 'Sign in to continue shopping'
-            : mode === 'signup'
-            ? 'Join Saaga Groceries today'
-            : 'Enter the code sent to your email'}
-        </p>
+        <motion.img 
+          src={logo} 
+          alt="Saaga Online" 
+          className="w-20 h-20 rounded-2xl object-contain bg-white mx-auto mb-4 shadow-glow"
+          whileHover={{ scale: 1.05 }}
+        />
+        <h1 className="text-2xl font-bold mb-1">{getTitle()}</h1>
+        <p className="text-muted-foreground">{getSubtitle()}</p>
       </motion.div>
 
       {/* Form */}
@@ -167,6 +247,16 @@ export default function AuthPage() {
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setMode('forgot')}
+                className="text-sm text-primary font-medium hover:underline"
+              >
+                Forgot password?
+              </button>
             </div>
 
             <Button type="submit" size="xl" className="w-full" disabled={isLoading}>
@@ -298,8 +388,118 @@ export default function AuthPage() {
 
             <p className="text-center text-sm text-muted-foreground">
               Didn't receive the code?{' '}
-              <button type="button" className="text-primary font-semibold hover:underline">
+              <button 
+                type="button" 
+                onClick={handleResendCode}
+                disabled={isLoading}
+                className="text-primary font-semibold hover:underline"
+              >
                 Resend
+              </button>
+            </p>
+
+            <p className="text-center text-sm text-muted-foreground">
+              <button
+                type="button"
+                onClick={() => setMode('signin')}
+                className="text-primary font-semibold hover:underline"
+              >
+                Back to Sign In
+              </button>
+            </p>
+          </form>
+        )}
+
+        {mode === 'forgot' && (
+          <form onSubmit={handleForgotPassword} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <div className="relative">
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-12"
+                />
+              </div>
+            </div>
+
+            <Button type="submit" size="xl" className="w-full" disabled={isLoading}>
+              {isLoading ? 'Sending...' : 'Send Reset Code'}
+            </Button>
+
+            <p className="text-center text-sm text-muted-foreground">
+              Remember your password?{' '}
+              <button
+                type="button"
+                onClick={() => setMode('signin')}
+                className="text-primary font-semibold hover:underline"
+              >
+                Sign In
+              </button>
+            </p>
+          </form>
+        )}
+
+        {mode === 'resetPassword' && (
+          <form onSubmit={handleResetPassword} className="space-y-4">
+            <p className="text-center text-sm text-muted-foreground mb-6">
+              We've sent a reset code to <strong>{pendingEmail}</strong>
+            </p>
+
+            <div className="space-y-2">
+              <Label htmlFor="resetCode">Reset Code</Label>
+              <div className="relative">
+                <KeyRound className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  id="resetCode"
+                  type="text"
+                  placeholder="Enter reset code"
+                  value={resetCode}
+                  onChange={(e) => setResetCode(e.target.value)}
+                  className="pl-12 text-center tracking-widest"
+                  maxLength={6}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="newPassword">New Password</Label>
+              <div className="relative">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  id="newPassword"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Enter new password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="pl-12 pr-12"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+              <p className="text-xs text-muted-foreground">Must be at least 8 characters</p>
+            </div>
+
+            <Button type="submit" size="xl" className="w-full" disabled={isLoading}>
+              {isLoading ? 'Resetting...' : 'Reset Password'}
+            </Button>
+
+            <p className="text-center text-sm text-muted-foreground">
+              <button
+                type="button"
+                onClick={() => setMode('signin')}
+                className="text-primary font-semibold hover:underline"
+              >
+                Back to Sign In
               </button>
             </p>
           </form>

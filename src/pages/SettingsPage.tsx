@@ -1,0 +1,240 @@
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Bell, Moon, Globe, Shield, Smartphone, ChevronRight } from 'lucide-react';
+import { PageHeader } from '@/components/PageHeader';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { toast } from 'sonner';
+
+interface SettingItem {
+  id: string;
+  icon: typeof Bell;
+  label: string;
+  description: string;
+  type: 'toggle' | 'select' | 'link';
+  value?: boolean;
+  options?: string[];
+  selectedOption?: string;
+}
+
+export default function SettingsPage() {
+  const [settings, setSettings] = useState({
+    pushNotifications: true,
+    emailNotifications: true,
+    orderUpdates: true,
+    promotions: false,
+    darkMode: false,
+    language: 'English',
+    twoFactor: false,
+  });
+
+  const handleToggle = (key: keyof typeof settings) => {
+    setSettings((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+    toast.success('Setting updated');
+  };
+
+  const handleLanguageChange = (value: string) => {
+    setSettings((prev) => ({
+      ...prev,
+      language: value,
+    }));
+    toast.success('Language updated');
+  };
+
+  return (
+    <div className="min-h-screen bg-background pb-24">
+      <PageHeader title="Settings" />
+
+      <div className="p-4 space-y-6">
+        {/* Notifications */}
+        <motion.section
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <h2 className="font-semibold text-sm text-muted-foreground mb-3 px-1">
+            Notifications
+          </h2>
+          <div className="bg-card rounded-2xl shadow-card overflow-hidden">
+            <div className="flex items-center justify-between p-4 border-b border-border">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Bell className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="font-medium">Push Notifications</p>
+                  <p className="text-xs text-muted-foreground">
+                    Receive push notifications on your device
+                  </p>
+                </div>
+              </div>
+              <Switch
+                checked={settings.pushNotifications}
+                onCheckedChange={() => handleToggle('pushNotifications')}
+              />
+            </div>
+
+            <div className="flex items-center justify-between p-4 border-b border-border">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Bell className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="font-medium">Email Notifications</p>
+                  <p className="text-xs text-muted-foreground">
+                    Receive email updates about your orders
+                  </p>
+                </div>
+              </div>
+              <Switch
+                checked={settings.emailNotifications}
+                onCheckedChange={() => handleToggle('emailNotifications')}
+              />
+            </div>
+
+            <div className="flex items-center justify-between p-4 border-b border-border">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Smartphone className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="font-medium">Order Updates</p>
+                  <p className="text-xs text-muted-foreground">
+                    Get notified about order status changes
+                  </p>
+                </div>
+              </div>
+              <Switch
+                checked={settings.orderUpdates}
+                onCheckedChange={() => handleToggle('orderUpdates')}
+              />
+            </div>
+
+            <div className="flex items-center justify-between p-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Bell className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="font-medium">Promotions</p>
+                  <p className="text-xs text-muted-foreground">
+                    Receive promotional offers and deals
+                  </p>
+                </div>
+              </div>
+              <Switch
+                checked={settings.promotions}
+                onCheckedChange={() => handleToggle('promotions')}
+              />
+            </div>
+          </div>
+        </motion.section>
+
+        {/* Appearance */}
+        <motion.section
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+        >
+          <h2 className="font-semibold text-sm text-muted-foreground mb-3 px-1">
+            Appearance
+          </h2>
+          <div className="bg-card rounded-2xl shadow-card overflow-hidden">
+            <div className="flex items-center justify-between p-4 border-b border-border">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Moon className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="font-medium">Dark Mode</p>
+                  <p className="text-xs text-muted-foreground">
+                    Switch to dark theme
+                  </p>
+                </div>
+              </div>
+              <Switch
+                checked={settings.darkMode}
+                onCheckedChange={() => handleToggle('darkMode')}
+              />
+            </div>
+
+            <div className="flex items-center justify-between p-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Globe className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="font-medium">Language</p>
+                  <p className="text-xs text-muted-foreground">
+                    Choose your preferred language
+                  </p>
+                </div>
+              </div>
+              <Select value={settings.language} onValueChange={handleLanguageChange}>
+                <SelectTrigger className="w-32">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="English">English</SelectItem>
+                  <SelectItem value="Chinese">中文</SelectItem>
+                  <SelectItem value="Malay">Bahasa Melayu</SelectItem>
+                  <SelectItem value="Tamil">தமிழ்</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </motion.section>
+
+        {/* Security */}
+        <motion.section
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+        >
+          <h2 className="font-semibold text-sm text-muted-foreground mb-3 px-1">
+            Security
+          </h2>
+          <div className="bg-card rounded-2xl shadow-card overflow-hidden">
+            <div className="flex items-center justify-between p-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Shield className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="font-medium">Two-Factor Authentication</p>
+                  <p className="text-xs text-muted-foreground">
+                    Add an extra layer of security
+                  </p>
+                </div>
+              </div>
+              <Switch
+                checked={settings.twoFactor}
+                onCheckedChange={() => handleToggle('twoFactor')}
+              />
+            </div>
+          </div>
+        </motion.section>
+
+        {/* App Info */}
+        <motion.section
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          className="text-center text-sm text-muted-foreground"
+        >
+          <p>Saaga Online v1.0.0</p>
+          <p className="mt-1">© 2024 Saaga Online. All rights reserved.</p>
+        </motion.section>
+      </div>
+    </div>
+  );
+}

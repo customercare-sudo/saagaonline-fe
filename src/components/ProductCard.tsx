@@ -66,6 +66,13 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
           {product.name}
         </h3>
         
+        {/* Weight/Unit display */}
+        {product.weight && product.unit && (
+          <p className="text-xs text-muted-foreground bg-secondary/50 px-2 py-0.5 rounded-md inline-block">
+            {product.weight} {product.unit}
+          </p>
+        )}
+        
         <div className="flex items-center gap-1">
           {product.rating && (
             <>
