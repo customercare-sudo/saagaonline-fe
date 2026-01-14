@@ -1,18 +1,21 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, CreditCard, ChevronRight, Check } from 'lucide-react';
+import { MapPin, CreditCard, ChevronRight, Check, Banknote, Truck, Calendar } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { AddressCard } from '@/components/AddressCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { addressesApi, ordersApi, paymentApi, Address } from '@/lib/api';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { addressesApi, ordersApi, paymentApi, shippingDatesApi, Address } from '@/lib/api';
 import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { format, parseISO } from 'date-fns';
 
 type CheckoutStep = 'address' | 'payment' | 'review';
+type PaymentMethod = 'stripe' | 'cod';
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
@@ -24,6 +27,8 @@ export default function CheckoutPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [orderNotes, setOrderNotes] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
+  const [nextShippingDate, setNextShippingDate] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -35,6 +40,7 @@ export default function CheckoutPage() {
       return;
     }
     loadAddresses();
+    loadShippingDate();
   }, [isAuthenticated, items]);
 
   const loadAddresses = async () => {
@@ -52,6 +58,28 @@ export default function CheckoutPage() {
     }
   };
 
+  const loadShippingDate = async () => {
+    try {
+      const res = await shippingDatesApi.getAvailable();
+      if (res.nextAvailable) {
+        setNextShippingDate(res.nextAvailable);
+      } else if (res.dates && res.dates.length > 0) {
+        setNextShippingDate(res.dates[0].date);
+      }
+    } catch (error) {
+      console.error('Failed to load shipping dates:', error);
+    }
+  };
+
+  const formatShippingDate = (dateStr: string) => {
+    try {
+      const date = parseISO(dateStr);
+      return format(date, 'EEEE, MMMM d, yyyy');
+    } catch {
+      return dateStr;
+    }
+  };
+
   const handlePlaceOrder = async () => {
     if (!selectedAddress) {
       toast.error('Please select a delivery address');
@@ -60,8 +88,13 @@ export default function CheckoutPage() {
 
     setIsPlacingOrder(true);
     try {
-      // Create payment intent
-      const paymentIntent = await paymentApi.createIntent(total);
+      let paymentIntentId: string | undefined;
+
+      // Only create payment intent for Stripe payments
+      if (paymentMethod === 'stripe') {
+        const paymentIntent = await paymentApi.createIntent(total);
+        paymentIntentId = paymentIntent.paymentIntentId;
+      }
 
       // Create order
       const orderData = {
@@ -80,10 +113,11 @@ export default function CheckoutPage() {
           postalCode: selectedAddress.postalCode,
           phone: selectedAddress.phone,
         },
-        paymentMethod: 'stripe',
-        paymentIntentId: paymentIntent.paymentIntentId,
+        paymentMethod: paymentMethod === 'cod' ? 'cash_on_delivery' : 'stripe',
+        paymentIntentId,
         totalAmount: total,
         notes: orderNotes,
+        scheduledDeliveryDate: nextShippingDate,
       };
 
       const orderRes = await ordersApi.create(orderData);
@@ -94,6 +128,7 @@ export default function CheckoutPage() {
       toast.success('Order placed successfully!');
       navigate(`/orders/${orderRes.order.orderId}`);
     } catch (error) {
+      console.error('Order failed:', error);
       toast.error('Failed to place order. Please try again.');
     } finally {
       setIsPlacingOrder(false);
@@ -104,7 +139,7 @@ export default function CheckoutPage() {
   const grandTotal = total + deliveryFee;
 
   return (
-    <div className="min-h-screen bg-background pb-32">
+    <div className="min-h-screen bg-background pb-56">
       <PageHeader title="Checkout" showBack />
 
       {/* Progress Steps */}
@@ -198,21 +233,52 @@ export default function CheckoutPage() {
               Payment Method
             </h2>
 
-            <div className="bg-card rounded-2xl p-4 shadow-card border-2 border-primary">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-8 rounded bg-gradient-to-r from-blue-600 to-blue-400 flex items-center justify-center">
-                  <span className="text-[10px] font-bold text-primary-foreground">VISA</span>
+            <RadioGroup value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as PaymentMethod)}>
+              {/* Cash on Delivery */}
+              <div 
+                className={`bg-card rounded-2xl p-4 shadow-card border-2 transition-all cursor-pointer ${
+                  paymentMethod === 'cod' ? 'border-primary' : 'border-transparent'
+                }`}
+                onClick={() => setPaymentMethod('cod')}
+              >
+                <div className="flex items-center gap-3">
+                  <RadioGroupItem value="cod" id="cod" />
+                  <div className="w-12 h-8 rounded bg-gradient-to-r from-green-600 to-green-400 flex items-center justify-center">
+                    <Banknote className="w-5 h-5 text-white" />
+                  </div>
+                  <div className="flex-1">
+                    <Label htmlFor="cod" className="font-medium cursor-pointer">Cash on Delivery</Label>
+                    <p className="text-xs text-muted-foreground">Pay when you receive your order</p>
+                  </div>
+                  {paymentMethod === 'cod' && <Check className="w-5 h-5 text-primary" />}
                 </div>
-                <div className="flex-1">
-                  <p className="font-medium">Credit/Debit Card</p>
-                  <p className="text-xs text-muted-foreground">Pay securely with Stripe</p>
-                </div>
-                <Check className="w-5 h-5 text-primary" />
               </div>
-            </div>
+
+              {/* Credit/Debit Card */}
+              <div 
+                className={`bg-card rounded-2xl p-4 shadow-card border-2 transition-all cursor-pointer ${
+                  paymentMethod === 'stripe' ? 'border-primary' : 'border-transparent'
+                }`}
+                onClick={() => setPaymentMethod('stripe')}
+              >
+                <div className="flex items-center gap-3">
+                  <RadioGroupItem value="stripe" id="stripe" />
+                  <div className="w-12 h-8 rounded bg-gradient-to-r from-blue-600 to-blue-400 flex items-center justify-center">
+                    <span className="text-[10px] font-bold text-white">VISA</span>
+                  </div>
+                  <div className="flex-1">
+                    <Label htmlFor="stripe" className="font-medium cursor-pointer">Credit/Debit Card</Label>
+                    <p className="text-xs text-muted-foreground">Pay securely with Stripe</p>
+                  </div>
+                  {paymentMethod === 'stripe' && <Check className="w-5 h-5 text-primary" />}
+                </div>
+              </div>
+            </RadioGroup>
 
             <p className="text-xs text-muted-foreground text-center">
-              Your payment will be processed securely through Stripe. We never store your card details.
+              {paymentMethod === 'cod' 
+                ? 'Please have exact change ready for the delivery person.'
+                : 'Your payment will be processed securely through Stripe.'}
             </p>
 
             <Button size="lg" className="w-full" onClick={() => setStep('review')}>
@@ -224,6 +290,24 @@ export default function CheckoutPage() {
         {step === 'review' && (
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
             <h2 className="font-semibold text-lg">Order Summary</h2>
+
+            {/* Estimated Delivery */}
+            {nextShippingDate && (
+              <div className="bg-success/10 border border-success/20 rounded-2xl p-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-success/20 flex items-center justify-center">
+                    <Truck className="w-5 h-5 text-success" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Estimated Delivery</p>
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-success" />
+                      <span className="font-semibold">{formatShippingDate(nextShippingDate)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Delivery Address */}
             {selectedAddress && (
@@ -242,6 +326,29 @@ export default function CheckoutPage() {
                 <p className="text-sm text-muted-foreground">{selectedAddress.city}, {selectedAddress.postalCode}</p>
               </div>
             )}
+
+            {/* Payment Method */}
+            <div className="bg-card rounded-2xl p-4 shadow-card">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium text-muted-foreground">Payment Method</span>
+                <button onClick={() => setStep('payment')} className="text-sm text-primary font-medium">
+                  Change
+                </button>
+              </div>
+              <div className="flex items-center gap-3">
+                {paymentMethod === 'cod' ? (
+                  <>
+                    <Banknote className="w-5 h-5 text-success" />
+                    <span className="font-medium">Cash on Delivery</span>
+                  </>
+                ) : (
+                  <>
+                    <CreditCard className="w-5 h-5 text-primary" />
+                    <span className="font-medium">Credit/Debit Card</span>
+                  </>
+                )}
+              </div>
+            </div>
 
             {/* Items */}
             <div className="bg-card rounded-2xl p-4 shadow-card">
@@ -285,7 +392,7 @@ export default function CheckoutPage() {
         <motion.div
           initial={{ opacity: 0, y: 50 }}
           animate={{ opacity: 1, y: 0 }}
-          className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-xl border-t border-border p-4 safe-bottom"
+          className="fixed bottom-16 left-0 right-0 bg-card/95 backdrop-blur-xl border-t border-border p-4 safe-bottom"
         >
           <div className="max-w-lg mx-auto space-y-3">
             <div className="space-y-2">
