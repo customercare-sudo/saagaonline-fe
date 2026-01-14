@@ -210,9 +210,8 @@ export default function HomePage() {
                   </motion.p>
                 </div>
                 <motion.div
-                  variants={floatingVariants}
-                  initial="initial"
-                  animate="animate"
+                  animate={{ y: [-5, 5, -5] }}
+                  transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
                   className="text-5xl"
                 >
                   {bannerSlides[currentBanner].icon}
@@ -327,9 +326,8 @@ export default function HomePage() {
           <div className="flex items-center justify-between px-4 mb-3">
             <div className="flex items-center gap-2">
               <motion.div
-                variants={pulseVariants}
-                initial="initial"
-                animate="animate"
+                animate={{ scale: [1, 1.1, 1] }}
+                transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
               >
                 <Sparkles className="w-5 h-5 text-warning" />
               </motion.div>
