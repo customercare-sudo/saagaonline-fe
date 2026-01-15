@@ -40,7 +40,7 @@ export default function HomePage() {
   const [activeQuickAction, setActiveQuickAction] = useState<QuickAction>(null);
   const [nextShippingDate, setNextShippingDate] = useState<string | null>(null);
 
-  // Create banner slides from categories
+  // Create banner slides from categories with vibrant colors
   const bannerSlides = useMemo(() => {
     const categoryIcons: Record<string, string> = {
       'Vegetables': '🥬',
@@ -57,9 +57,9 @@ export default function HomePage() {
     };
     
     const colors = [
-      'from-primary to-primary/80',
-      'from-accent to-accent/80',
-      'from-warning to-warning/80',
+      'from-primary via-teal to-primary/80',
+      'from-coral via-pink to-coral/80',
+      'from-purple via-pink to-purple/80',
     ];
 
     if (categories.length === 0) {
@@ -266,24 +266,28 @@ export default function HomePage() {
         </form>
       </motion.header>
 
-      {/* Next Shipping Date Banner */}
+      {/* Next Shipping Date Banner - Vibrant */}
       {nextShippingDate && (
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mx-4 mt-3 p-3 bg-success/10 border border-success/20 rounded-xl flex items-center gap-3"
+          className="mx-4 mt-3 p-3 bg-gradient-to-r from-teal/15 via-primary/10 to-teal/15 border border-teal/30 rounded-xl flex items-center gap-3"
         >
-          <div className="w-10 h-10 rounded-full bg-success/20 flex items-center justify-center">
-            <Truck className="w-5 h-5 text-success" />
-          </div>
+          <motion.div 
+            className="w-10 h-10 rounded-full bg-gradient-to-br from-teal to-primary flex items-center justify-center"
+            animate={{ scale: [1, 1.05, 1] }}
+            transition={{ duration: 2, repeat: Infinity }}
+          >
+            <Truck className="w-5 h-5 text-white" />
+          </motion.div>
           <div className="flex-1">
             <p className="text-xs text-muted-foreground">Next Delivery</p>
             <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-success" />
+              <Calendar className="w-4 h-4 text-teal" />
               <span className="font-semibold text-sm">{formatShippingDate(nextShippingDate)}</span>
             </div>
           </div>
-          <Button variant="outline" size="sm" onClick={() => navigate('/cart')}>
+          <Button className="bg-gradient-to-r from-primary to-teal text-white border-0 shadow-md" size="sm" onClick={() => navigate('/cart')}>
             Order Now
           </Button>
         </motion.div>
@@ -370,7 +374,7 @@ export default function HomePage() {
         </div>
       </motion.section>
 
-      {/* Quick Actions */}
+      {/* Quick Actions - Vibrant */}
       <motion.section
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -379,9 +383,9 @@ export default function HomePage() {
       >
         <div className="grid grid-cols-3 gap-3">
           {[
-            { icon: TrendingUp, label: 'Trending', color: 'bg-accent/10 text-accent', action: 'trending' as QuickAction },
-            { icon: Clock, label: 'Recent', color: 'bg-primary/10 text-primary', action: 'recent' as QuickAction },
-            { icon: Gift, label: 'Deals', color: 'bg-warning/10 text-warning', action: 'deals' as QuickAction },
+            { icon: TrendingUp, label: 'Trending', color: 'bg-gradient-to-br from-coral/20 to-pink/20 text-coral', activeColor: 'from-coral to-pink', action: 'trending' as QuickAction },
+            { icon: Clock, label: 'Recent', color: 'bg-gradient-to-br from-primary/20 to-teal/20 text-primary', activeColor: 'from-primary to-teal', action: 'recent' as QuickAction },
+            { icon: Gift, label: 'Deals', color: 'bg-gradient-to-br from-purple/20 to-pink/20 text-purple', activeColor: 'from-purple to-pink', action: 'deals' as QuickAction },
           ].map((item, idx) => (
             <motion.button
               key={item.label}
@@ -393,7 +397,7 @@ export default function HomePage() {
               onClick={() => handleQuickAction(item.action)}
               className={`flex flex-col items-center gap-1.5 p-3 rounded-xl shadow-sm transition-all ${
                 activeQuickAction === item.action 
-                  ? 'ring-2 ring-primary bg-primary/20' 
+                  ? `bg-gradient-to-r ${item.activeColor} text-white shadow-lg` 
                   : item.color
               }`}
             >

@@ -31,10 +31,11 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
   return (
     <motion.div
       whileTap={{ scale: 0.98 }}
+      whileHover={{ y: -4 }}
       onClick={onClick}
-      className="bg-card rounded-2xl p-3 shadow-card hover:shadow-elevated transition-all duration-300 cursor-pointer group"
+      className="bg-card rounded-2xl p-3 shadow-card hover:shadow-lg hover:shadow-primary/10 transition-all duration-300 cursor-pointer group border border-transparent hover:border-primary/20"
     >
-      <div className="relative aspect-square rounded-xl overflow-hidden bg-secondary/50 mb-3">
+      <div className="relative aspect-square rounded-xl overflow-hidden bg-gradient-to-br from-secondary/50 to-muted/30 mb-3">
         {product.imageUrl ? (
           <img
             src={product.imageUrl}
@@ -48,15 +49,23 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
         )}
         
         {product.discount && product.discount > 0 && (
-          <span className="absolute top-2 left-2 bg-destructive text-destructive-foreground text-xs font-bold px-2 py-1 rounded-lg">
+          <motion.span 
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            className="absolute top-2 left-2 bg-gradient-to-r from-coral to-pink text-white text-xs font-bold px-2 py-1 rounded-lg shadow-md"
+          >
             -{product.discount}%
-          </span>
+          </motion.span>
         )}
 
         {product.featured && (
-          <span className="absolute top-2 right-2 gradient-accent text-accent-foreground text-[10px] font-bold px-2 py-1 rounded-lg">
-            Featured
-          </span>
+          <motion.span 
+            className="absolute top-2 right-2 bg-gradient-to-r from-purple to-pink text-white text-[10px] font-bold px-2 py-1 rounded-lg shadow-md"
+            animate={{ scale: [1, 1.05, 1] }}
+            transition={{ duration: 2, repeat: Infinity }}
+          >
+            ✨ Featured
+          </motion.span>
         )}
       </div>
 
@@ -68,7 +77,7 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
         
         {/* Weight/Unit display */}
         {product.weight && product.unit && (
-          <p className="text-xs text-muted-foreground bg-secondary/50 px-2 py-0.5 rounded-md inline-block">
+          <p className="text-xs text-teal font-medium bg-teal/10 px-2 py-0.5 rounded-md inline-block">
             {product.weight} {product.unit}
           </p>
         )}
@@ -76,7 +85,7 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
         <div className="flex items-center gap-1">
           {product.rating && (
             <>
-              <Star className="w-3 h-3 fill-warning text-warning" />
+              <Star className="w-3 h-3 fill-yellow text-yellow" />
               <span className="text-xs font-medium">{product.rating}</span>
               <span className="text-xs text-muted-foreground">({product.reviewCount})</span>
             </>
