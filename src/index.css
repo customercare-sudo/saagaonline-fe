@@ -7,7 +7,7 @@
 @layer base {
   :root {
     /* Ultra vibrant grocery app palette */
-    --background: 150 30% 98%;
+    --background: 160 35% 97%;
     --foreground: 220 25% 8%;
 
     --card: 0 0% 100%;
