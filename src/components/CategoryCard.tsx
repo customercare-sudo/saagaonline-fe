@@ -26,13 +26,13 @@ const categoryEmojis: Record<string, string> = {
 export function CategoryCard({ category, onClick, isActive }: CategoryCardProps) {
   const emoji = categoryEmojis[category.name] || '📦';
   
-  // Vibrant color variations for categories
+  // Vibrant color variations for categories - no white
   const colorVariants = [
-    'from-primary/10 to-teal/10 hover:from-primary/20 hover:to-teal/20',
-    'from-coral/10 to-pink/10 hover:from-coral/20 hover:to-pink/20',
-    'from-purple/10 to-pink/10 hover:from-purple/20 hover:to-pink/20',
-    'from-teal/10 to-info/10 hover:from-teal/20 hover:to-info/20',
-    'from-yellow/10 to-coral/10 hover:from-yellow/20 hover:to-coral/20',
+    'from-primary/15 to-teal/15 hover:from-primary/25 hover:to-teal/25 border-primary/20',
+    'from-coral/15 to-pink/15 hover:from-coral/25 hover:to-pink/25 border-coral/20',
+    'from-purple/15 to-pink/15 hover:from-purple/25 hover:to-pink/25 border-purple/20',
+    'from-teal/15 to-info/15 hover:from-teal/25 hover:to-info/25 border-teal/20',
+    'from-yellow/15 to-coral/15 hover:from-yellow/25 hover:to-coral/25 border-yellow/20',
   ];
   
   const colorIndex = category.name.length % colorVariants.length;
@@ -44,10 +44,10 @@ export function CategoryCard({ category, onClick, isActive }: CategoryCardProps)
       whileHover={{ y: -3 }}
       onClick={onClick}
       className={cn(
-        'flex flex-col items-center justify-center p-3 rounded-2xl transition-all duration-200 min-w-[80px]',
+        'flex flex-col items-center justify-center p-3 rounded-2xl transition-all duration-200 min-w-[80px] border',
         isActive
-          ? 'bg-gradient-to-br from-primary to-teal text-primary-foreground shadow-lg shadow-primary/30'
-          : `bg-gradient-to-br ${bgColor} shadow-card hover:shadow-elevated`
+          ? 'bg-gradient-to-br from-primary to-teal text-primary-foreground shadow-lg shadow-primary/30 border-primary/50'
+          : `bg-gradient-to-br ${bgColor} shadow-sm hover:shadow-md`
       )}
     >
       <motion.span 
