@@ -227,7 +227,7 @@ export default function HomePage() {
             <motion.img 
               src={logo} 
               alt="Saaga Online" 
-              className="w-14 h-14 rounded-lg object-contain aspect-square bg-white shadow-md"
+              className="w-14 h-14 rounded-xl object-contain aspect-square bg-gradient-to-br from-primary/10 to-teal/10 shadow-md border border-primary/20"
               whileHover={{ rotate: [0, -5, 5, 0] }}
               transition={{ duration: 0.5 }}
             />
@@ -256,12 +256,12 @@ export default function HomePage() {
         </div>
 
         <form onSubmit={handleSearch} className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-primary" />
           <Input
             placeholder="Search groceries..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-12 bg-secondary/50 border-0"
+            className="pl-12 bg-card border-2 border-primary/20 focus:border-primary/50 rounded-xl shadow-sm"
           />
         </form>
       </motion.header>
@@ -287,7 +287,7 @@ export default function HomePage() {
               <span className="font-semibold text-sm">{formatShippingDate(nextShippingDate)}</span>
             </div>
           </div>
-          <Button className="bg-gradient-to-r from-primary to-teal text-white border-0 shadow-md" size="sm" onClick={() => navigate('/cart')}>
+          <Button className="bg-gradient-to-r from-coral to-pink text-white border-0 shadow-lg shadow-coral/30 hover:shadow-xl hover:shadow-coral/40" size="sm" onClick={() => navigate('/cart')}>
             Order Now
           </Button>
         </motion.div>
