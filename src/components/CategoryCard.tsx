@@ -60,11 +60,11 @@ export function CategoryCard({ category, onClick, isActive }: CategoryCardProps)
       <span className={cn('text-xs font-semibold truncate max-w-full', isActive ? 'text-primary-foreground' : 'text-foreground')}>
         {category.name}
       </span>
-      {category.productCount !== undefined && category.productCount > 0 && (
-        <span className={cn('text-[10px]', isActive ? 'text-primary-foreground/80' : 'text-muted-foreground')}>
-          {category.productCount} items
-        </span>
-      )}
+      <span className={cn('text-[10px]', isActive ? 'text-primary-foreground/80' : 'text-muted-foreground')}>
+        {category.productCount !== undefined && category.productCount > 0 
+          ? `${category.productCount} items` 
+          : 'No items'}
+      </span>
     </motion.button>
   );
 }
