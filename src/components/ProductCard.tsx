@@ -82,14 +82,12 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
           </p>
         )}
         
-        <div className="flex items-center gap-1">
-          {product.rating && (
-            <>
-              <Star className="w-2.5 h-2.5 fill-yellow text-yellow" />
-              <span className="text-[10px] font-medium">{product.rating}</span>
-            </>
-          )}
-        </div>
+        {product.rating !== undefined && product.rating > 0 && (
+          <div className="flex items-center gap-1">
+            <Star className="w-2.5 h-2.5 fill-yellow text-yellow" />
+            <span className="text-[10px] font-medium">{product.rating}</span>
+          </div>
+        )}
 
         <div className="flex items-center justify-between pt-0.5">
           <div>
