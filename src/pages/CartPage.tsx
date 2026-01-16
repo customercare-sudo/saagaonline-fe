@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 
 export default function CartPage() {
   const navigate = useNavigate();
-  const { items, total, itemCount, clearCart, isLoading } = useCart();
+  const { items, total, itemCount, clearCart, isLoading, hasError } = useCart();
   const { isAuthenticated } = useAuth();
 
   if (!isAuthenticated) {
@@ -46,11 +46,26 @@ export default function CartPage() {
           <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-4">
             <ShoppingCart className="w-10 h-10 text-muted-foreground" />
           </div>
-          <h3 className="font-semibold text-lg mb-2">Your cart is empty</h3>
-          <p className="text-muted-foreground text-sm max-w-xs mb-6">
-            Looks like you haven't added any items to your cart yet.
-          </p>
-          <Button onClick={() => navigate('/')}>Start Shopping</Button>
+          {hasError ? (
+            <>
+              <h3 className="font-semibold text-lg mb-2">Some items are no longer available</h3>
+              <p className="text-muted-foreground text-sm max-w-xs mb-6">
+                Items in your cart are no longer in stock and have been removed. Please clear your cart and add items again.
+              </p>
+              <div className="flex gap-3">
+                <Button variant="outline" onClick={clearCart}>Clear Cart</Button>
+                <Button onClick={() => navigate('/')}>Start Shopping</Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h3 className="font-semibold text-lg mb-2">Your cart is empty</h3>
+              <p className="text-muted-foreground text-sm max-w-xs mb-6">
+                Looks like you haven't added any items to your cart yet.
+              </p>
+              <Button onClick={() => navigate('/')}>Start Shopping</Button>
+            </>
+          )}
         </motion.div>
       </div>
     );
