@@ -98,9 +98,9 @@ export default function HomePage() {
     }
   }, [selectedCategory]);
 
-  // Filter products with stock > 1
+  // Filter products with stock > 0 (in stock)
   const filterInStockProducts = (products: Product[]) => {
-    return products.filter(p => p.stock > 1);
+    return products.filter(p => p.stock > 0);
   };
 
   const loadData = async () => {
@@ -227,12 +227,12 @@ export default function HomePage() {
             <motion.img 
               src={logo} 
               alt="Saaga Online" 
-              className="w-14 h-14 rounded-xl object-contain aspect-square bg-gradient-to-br from-primary/10 to-teal/10 shadow-md border border-primary/20"
+              className="w-12 h-12 rounded-xl object-contain aspect-square"
               whileHover={{ rotate: [0, -5, 5, 0] }}
               transition={{ duration: 0.5 }}
             />
             <div>
-              <h1 className="font-bold text-lg leading-tight">Saaga Online</h1>
+              <h1 className="font-semibold text-base leading-tight">Saaga Online</h1>
               <button 
                 onClick={() => navigate(isAuthenticated ? '/addresses' : '/auth')}
                 className="flex items-center gap-1 text-muted-foreground text-sm hover:text-primary transition-colors"
@@ -428,7 +428,7 @@ export default function HomePage() {
         <div className="flex gap-3 overflow-x-auto px-4 no-scrollbar pb-2">
           <motion.div variants={itemVariants}>
             <CategoryCard
-              category={{ id: 'all', name: 'All', slug: 'all', productCount: 0 }}
+              category={{ id: 'all', name: 'All', slug: 'all', productCount: categories.reduce((sum, c) => sum + (c.productCount || 0), 0) }}
               isActive={!selectedCategory && !activeQuickAction}
               onClick={() => {
                 setSelectedCategory(null);
