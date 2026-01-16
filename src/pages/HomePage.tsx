@@ -109,7 +109,7 @@ export default function HomePage() {
       const [categoriesRes, featuredRes, allRes] = await Promise.all([
         categoriesApi.getAll(),
         productsApi.getAll({ featured: true, limit: 10 }),
-        productsApi.getAll({ limit: 30 }),
+        productsApi.getAll({ limit: 500 }),
       ]);
       setCategories(categoriesRes.categories || []);
       setFeaturedProducts(filterInStockProducts(featuredRes.products || []));
@@ -145,7 +145,7 @@ export default function HomePage() {
 
   const loadAllProducts = async () => {
     try {
-      const res = await productsApi.getAll({ limit: 30 });
+      const res = await productsApi.getAll({ limit: 500 });
       setAllProducts(filterInStockProducts(res.products || []));
     } catch (error) {
       console.error('Failed to load products:', error);
