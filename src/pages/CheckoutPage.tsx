@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { CreditCardForm, CardDetails, validateCard } from '@/components/CreditCardForm';
 import { addressesApi, ordersApi, paymentApi, shippingDatesApi, Address } from '@/lib/api';
 import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -29,6 +30,13 @@ export default function CheckoutPage() {
   const [orderNotes, setOrderNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
   const [nextShippingDate, setNextShippingDate] = useState<string | null>(null);
+  const [cardDetails, setCardDetails] = useState<CardDetails>({ number: '', expiry: '', cvc: '', name: '' });
+  const [isCardValid, setIsCardValid] = useState(false);
+
+  const handleCardChange = (card: CardDetails) => {
+    setCardDetails(card);
+    setIsCardValid(validateCard(card));
+  };
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -86,6 +94,11 @@ export default function CheckoutPage() {
       return;
     }
 
+    if (paymentMethod === 'stripe' && !isCardValid) {
+      toast.error('Please enter valid card details');
+      return;
+    }
+
     setIsPlacingOrder(true);
     try {
       let paymentIntentId: string | undefined;
@@ -94,6 +107,9 @@ export default function CheckoutPage() {
       if (paymentMethod === 'stripe') {
         const paymentIntent = await paymentApi.createIntent(total);
         paymentIntentId = paymentIntent.paymentIntentId;
+        
+        // Confirm the payment
+        await paymentApi.confirm(paymentIntentId);
       }
 
       // Create order
@@ -275,13 +291,23 @@ export default function CheckoutPage() {
               </div>
             </RadioGroup>
 
+            {/* Credit Card Form */}
+            {paymentMethod === 'stripe' && (
+              <CreditCardForm onCardChange={handleCardChange} isValid={isCardValid} />
+            )}
+
             <p className="text-xs text-muted-foreground text-center">
               {paymentMethod === 'cod' 
                 ? 'Please have exact change ready for the delivery person.'
-                : 'Your payment will be processed securely through Stripe.'}
+                : 'Your payment will be processed securely.'}
             </p>
 
-            <Button size="lg" className="w-full" onClick={() => setStep('review')}>
+            <Button 
+              size="lg" 
+              className="w-full" 
+              onClick={() => setStep('review')}
+              disabled={paymentMethod === 'stripe' && !isCardValid}
+            >
               Review Order
             </Button>
           </motion.div>
