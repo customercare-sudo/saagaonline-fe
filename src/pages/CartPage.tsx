@@ -99,7 +99,7 @@ export default function CartPage() {
       <motion.div
         initial={{ opacity: 0, y: 50 }}
         animate={{ opacity: 1, y: 0 }}
-        className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-xl border-t border-border p-4 safe-bottom"
+        className="fixed bottom-16 left-0 right-0 bg-card/95 backdrop-blur-xl border-t border-border p-4"
       >
         <div className="max-w-lg mx-auto space-y-3">
           <div className="space-y-2">
