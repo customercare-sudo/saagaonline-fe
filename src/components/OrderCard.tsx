@@ -42,16 +42,24 @@ export function OrderCard({ order, onClick }: OrderCardProps) {
 
       <div className="flex items-center gap-3 mb-3">
         <div className="flex -space-x-2">
-          {order.items.slice(0, 3).map((item, index) => (
-            <div
-              key={index}
-              className="w-10 h-10 rounded-lg bg-secondary/50 border-2 border-card overflow-hidden"
-            >
-              {item.product?.imageUrl && (
-                <img src={item.product.imageUrl} alt="" className="w-full h-full object-cover" />
-              )}
-            </div>
-          ))}
+          {order.items.slice(0, 3).map((item: any, index) => {
+            // Handle both API structures: item.product?.imageUrl or item.imageUrl directly
+            const imageUrl = item.product?.imageUrl || item.imageUrl;
+            return (
+              <div
+                key={index}
+                className="w-10 h-10 rounded-lg bg-secondary/50 border-2 border-card overflow-hidden"
+              >
+                {imageUrl ? (
+                  <img src={imageUrl} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <Package className="w-4 h-4 text-muted-foreground" />
+                  </div>
+                )}
+              </div>
+            );
+          })}
           {order.items.length > 3 && (
             <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center border-2 border-card">
               <span className="text-xs font-semibold text-muted-foreground">
