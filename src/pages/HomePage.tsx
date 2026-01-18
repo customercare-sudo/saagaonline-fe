@@ -212,17 +212,17 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      {/* Header with dark gradient */}
+      {/* Header with vibrant gradient */}
       <motion.header
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="sticky top-0 z-40 bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 px-4 pt-4 pb-4 safe-top shadow-xl"
+        className="sticky top-0 z-40 bg-gradient-to-r from-primary via-teal to-primary px-4 pt-4 pb-4 safe-top shadow-lg"
       >
         {/* Decorative elements */}
         <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-br from-primary/20 to-transparent rounded-full -translate-y-24 translate-x-24" />
-          <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-coral/20 to-transparent rounded-full translate-y-16 -translate-x-16" />
-          <div className="absolute top-1/2 left-1/2 w-64 h-64 bg-gradient-to-r from-purple/10 to-pink/10 rounded-full -translate-x-1/2 -translate-y-1/2 blur-3xl" />
+          <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-br from-white/10 to-transparent rounded-full -translate-y-24 translate-x-24" />
+          <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-white/10 to-transparent rounded-full translate-y-16 -translate-x-16" />
+          <div className="absolute top-1/2 left-1/2 w-64 h-64 bg-gradient-to-r from-white/5 to-white/5 rounded-full -translate-x-1/2 -translate-y-1/2 blur-3xl" />
         </div>
 
         <div className="relative z-10">
@@ -237,11 +237,11 @@ export default function HomePage() {
                 whileHover={{ rotate: [0, -5, 5, 0] }}
                 transition={{ duration: 0.5 }}
               >
-                <div className="absolute inset-0 bg-gradient-to-br from-primary to-teal rounded-xl blur-md opacity-50" />
+                <div className="absolute inset-0 bg-white/20 rounded-xl blur-md" />
                 <img 
                   src={logo} 
                   alt="Saaga Online" 
-                  className="relative w-12 h-12 rounded-xl object-contain aspect-square ring-2 ring-white/20"
+                  className="relative w-12 h-12 rounded-xl object-contain aspect-square ring-2 ring-white/30"
                 />
               </motion.div>
               <div>
@@ -257,10 +257,10 @@ export default function HomePage() {
               </div>
             </motion.div>
             <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.95 }}>
-              <Button variant="ghost" size="icon" className="relative text-white hover:bg-white/10">
+              <Button variant="ghost" size="icon" className="relative text-white hover:bg-white/20">
                 <Bell className="w-5 h-5" />
                 <motion.span 
-                  className="absolute top-1.5 right-1.5 w-2 h-2 bg-coral rounded-full"
+                  className="absolute top-1.5 right-1.5 w-2 h-2 bg-white rounded-full"
                   animate={{ scale: [1, 1.3, 1] }}
                   transition={{ duration: 1.5, repeat: Infinity }}
                 />
@@ -269,12 +269,12 @@ export default function HomePage() {
           </div>
 
           <form onSubmit={handleSearch} className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-primary" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/70" />
             <Input
               placeholder="Search groceries..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-12 bg-white/10 border-2 border-white/20 focus:border-primary/50 rounded-xl shadow-sm text-white placeholder:text-white/50 backdrop-blur-sm"
+              className="pl-12 bg-white/20 border-2 border-white/30 focus:border-white/50 rounded-xl shadow-sm text-white placeholder:text-white/60 backdrop-blur-sm"
             />
           </form>
         </div>
