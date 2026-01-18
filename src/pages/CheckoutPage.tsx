@@ -118,6 +118,7 @@ export default function CheckoutPage() {
           productId: item.productId,
           name: item.product?.name || '',
           price: item.product?.price || 0,
+          imageUrl: item.product?.imageUrl || '',
           quantity: item.quantity,
           subtotal: item.subtotal || (item.product?.price || 0) * item.quantity,
         })),

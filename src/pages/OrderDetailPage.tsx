@@ -153,24 +153,32 @@ export default function OrderDetailPage() {
         >
           <h3 className="font-semibold mb-3">Items ({order.items?.length || 0})</h3>
           <div className="space-y-3">
-            {order.items?.map((item, index) => (
-              <div key={index} className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-lg bg-secondary overflow-hidden flex-shrink-0">
-                  {item.product?.imageUrl ? (
-                    <img src={item.product.imageUrl} alt={item.product.name} className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <Package className="w-6 h-6 text-muted-foreground" />
-                    </div>
-                  )}
+            {order.items?.map((item: any, index) => {
+              // Handle both API structures: item.product.* or item.* directly
+              const imageUrl = item.product?.imageUrl || item.imageUrl;
+              const name = item.product?.name || item.name || 'Product';
+              const price = item.product?.price || item.price || 0;
+              const subtotal = item.subtotal || price * item.quantity;
+              
+              return (
+                <div key={index} className="flex items-center gap-3">
+                  <div className="w-14 h-14 rounded-lg bg-secondary overflow-hidden flex-shrink-0">
+                    {imageUrl ? (
+                      <img src={imageUrl} alt={name} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Package className="w-6 h-6 text-muted-foreground" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-sm truncate">{name}</p>
+                    <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
+                  </div>
+                  <p className="font-semibold text-sm">${subtotal.toFixed(2)}</p>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm truncate">{item.product?.name || 'Product'}</p>
-                  <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
-                </div>
-                <p className="font-semibold text-sm">${item.subtotal?.toFixed(2) || (item.product?.price * item.quantity).toFixed(2)}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </motion.div>
 
