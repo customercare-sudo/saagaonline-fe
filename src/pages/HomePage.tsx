@@ -1,12 +1,13 @@
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Bell, MapPin, ChevronRight, Sparkles, TrendingUp, Clock, Gift, Truck, Calendar } from 'lucide-react';
+import { MapPin, ChevronRight, Sparkles, TrendingUp, Clock, Gift, Truck, Calendar, Timer } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ProductCard } from '@/components/ProductCard';
 import { CategoryCard } from '@/components/CategoryCard';
 import { ProductCardSkeleton } from '@/components/LoadingSpinner';
+import { NotificationSheet } from '@/components/NotificationSheet';
+import { SearchAutosuggest } from '@/components/SearchAutosuggest';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { productsApi, categoriesApi, shippingDatesApi, Product, Category } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import logo from '@/assets/logo.jpg';
@@ -27,62 +28,51 @@ const itemVariants = {
 
 type QuickAction = 'trending' | 'recent' | 'deals' | null;
 
+// Static banner content
+const staticBanners = [
+  {
+    title: 'Madurai Ghee',
+    subtitle: 'Freshly made by local farmers of Madurai',
+    color: 'from-amber-500 via-yellow-500 to-amber-600',
+    icon: '🧈',
+  },
+  {
+    title: 'Kumbakonam Coffee',
+    subtitle: 'Fresh ground coffee delivered at your doorstep',
+    color: 'from-amber-800 via-amber-700 to-amber-900',
+    icon: '☕',
+  },
+  {
+    title: 'Products from India',
+    subtitle: 'Buy at MRP price in India, delivered to your doorstep',
+    color: 'from-orange-500 via-white to-green-500',
+    icon: '🇮🇳',
+  },
+];
+
 export default function HomePage() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
   const [categories, setCategories] = useState<Category[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
-  const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const [trendingProducts, setTrendingProducts] = useState<Product[]>([]);
+  const [displayedProducts, setDisplayedProducts] = useState<Product[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
   const [currentBanner, setCurrentBanner] = useState(0);
   const [activeQuickAction, setActiveQuickAction] = useState<QuickAction>(null);
   const [nextShippingDate, setNextShippingDate] = useState<string | null>(null);
-
-  // Create banner slides from categories with vibrant colors
-  const bannerSlides = useMemo(() => {
-    const categoryIcons: Record<string, string> = {
-      'Vegetables': '🥬',
-      'Fruits': '🍎',
-      'Dairy': '🥛',
-      'Meat': '🥩',
-      'Seafood': '🐟',
-      'Bakery': '🍞',
-      'Beverages': '🧃',
-      'Snacks': '🍿',
-      'Frozen': '🧊',
-      'Pantry': '🥫',
-      'default': '🛒'
-    };
-    
-    const colors = [
-      'from-primary via-teal to-primary/80',
-      'from-coral via-pink to-coral/80',
-      'from-purple via-pink to-purple/80',
-    ];
-
-    if (categories.length === 0) {
-      return [{ title: 'Welcome', subtitle: 'Shop with us', color: colors[0], icon: '🛒', slug: '' }];
-    }
-    
-    return categories.slice(0, 3).map((cat, idx) => ({
-      title: cat.name,
-      subtitle: `${cat.productCount || 0}+ products`,
-      color: colors[idx % colors.length],
-      icon: categoryIcons[cat.name] || categoryIcons['default'],
-      slug: cat.slug,
-    }));
-  }, [categories]);
+  const [orderWindowCloseDate, setOrderWindowCloseDate] = useState<string | null>(null);
+  const [showLoadMore, setShowLoadMore] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   // Auto-rotate banners
   useEffect(() => {
-    if (bannerSlides.length <= 1) return;
     const interval = setInterval(() => {
-      setCurrentBanner((prev) => (prev + 1) % bannerSlides.length);
+      setCurrentBanner((prev) => (prev + 1) % staticBanners.length);
     }, 4000);
     return () => clearInterval(interval);
-  }, [bannerSlides.length]);
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -94,9 +84,10 @@ export default function HomePage() {
       loadProductsByCategory(selectedCategory);
       setActiveQuickAction(null);
     } else if (!activeQuickAction) {
-      loadAllProducts();
+      // Show trending products by default
+      setDisplayedProducts(trendingProducts);
     }
-  }, [selectedCategory]);
+  }, [selectedCategory, trendingProducts]);
 
   // Filter products with stock > 0 (in stock)
   const filterInStockProducts = (products: Product[]) => {
@@ -106,14 +97,16 @@ export default function HomePage() {
   const loadData = async () => {
     setIsLoading(true);
     try {
-      const [categoriesRes, featuredRes, allRes] = await Promise.all([
+      const [categoriesRes, featuredRes, trendingRes] = await Promise.all([
         categoriesApi.getAll(),
         productsApi.getAll({ featured: true, limit: 10 }),
-        productsApi.getAll({ limit: 500 }),
+        productsApi.getAll({ sort: 'popular', limit: 20 }),
       ]);
       setCategories(categoriesRes.categories || []);
       setFeaturedProducts(filterInStockProducts(featuredRes.products || []));
-      setAllProducts(filterInStockProducts(allRes.products || []));
+      const trending = filterInStockProducts(trendingRes.products || []);
+      setTrendingProducts(trending);
+      setDisplayedProducts(trending);
     } catch (error) {
       console.error('Failed to load data:', error);
     } finally {
@@ -128,6 +121,12 @@ export default function HomePage() {
         setNextShippingDate(res.nextAvailable);
       } else if (res.dates && res.dates.length > 0) {
         setNextShippingDate(res.dates[0].date);
+        if (res.dates[0].orderWindowCloseDate) {
+          setOrderWindowCloseDate(res.dates[0].orderWindowCloseDate);
+        }
+      }
+      if (res.orderWindowCloseDate) {
+        setOrderWindowCloseDate(res.orderWindowCloseDate);
       }
     } catch (error) {
       console.error('Failed to load shipping dates:', error);
@@ -137,18 +136,23 @@ export default function HomePage() {
   const loadProductsByCategory = async (category: string) => {
     try {
       const res = await productsApi.getByCategory(category);
-      setAllProducts(filterInStockProducts(res.products || []));
+      setDisplayedProducts(filterInStockProducts(res.products || []));
+      setShowLoadMore(false);
     } catch (error) {
       console.error('Failed to load products:', error);
     }
   };
 
-  const loadAllProducts = async () => {
+  const loadMoreProducts = async () => {
+    setIsLoadingMore(true);
     try {
-      const res = await productsApi.getAll({ limit: 500 });
-      setAllProducts(filterInStockProducts(res.products || []));
+      const res = await productsApi.getAll({ limit: 100 });
+      setDisplayedProducts(filterInStockProducts(res.products || []));
+      setShowLoadMore(false);
     } catch (error) {
-      console.error('Failed to load products:', error);
+      console.error('Failed to load more products:', error);
+    } finally {
+      setIsLoadingMore(false);
     }
   };
 
@@ -156,7 +160,8 @@ export default function HomePage() {
     if (action === activeQuickAction) {
       setActiveQuickAction(null);
       setSelectedCategory(null);
-      loadAllProducts();
+      setDisplayedProducts(trendingProducts);
+      setShowLoadMore(true);
       return;
     }
 
@@ -179,7 +184,8 @@ export default function HomePage() {
         default:
           res = await productsApi.getAll({ limit: 30 });
       }
-      setAllProducts(filterInStockProducts(res.products || []));
+      setDisplayedProducts(filterInStockProducts(res.products || []));
+      setShowLoadMore(false);
     } catch (error) {
       console.error('Failed to load products:', error);
     } finally {
@@ -187,17 +193,9 @@ export default function HomePage() {
     }
   };
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSearch = (searchQuery: string) => {
     if (searchQuery.trim()) {
       navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
-    }
-  };
-
-  const handleBannerClick = (idx: number) => {
-    const slide = bannerSlides[idx];
-    if (slide.slug) {
-      setSelectedCategory(slide.title);
     }
   };
 
@@ -256,27 +254,10 @@ export default function HomePage() {
                 </button>
               </div>
             </motion.div>
-            <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.95 }}>
-              <Button variant="ghost" size="icon" className="relative text-white hover:bg-white/20">
-                <Bell className="w-5 h-5" />
-                <motion.span 
-                  className="absolute top-1.5 right-1.5 w-2 h-2 bg-white rounded-full"
-                  animate={{ scale: [1, 1.3, 1] }}
-                  transition={{ duration: 1.5, repeat: Infinity }}
-                />
-              </Button>
-            </motion.div>
+            <NotificationSheet />
           </div>
 
-          <form onSubmit={handleSearch} className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/70" />
-            <Input
-              placeholder="Search groceries..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-12 bg-white/20 border-2 border-white/30 focus:border-white/50 rounded-xl shadow-sm text-white placeholder:text-white/60 backdrop-blur-sm"
-            />
-          </form>
+          <SearchAutosuggest onSearch={handleSearch} />
         </div>
       </motion.header>
 
@@ -285,25 +266,32 @@ export default function HomePage() {
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mx-4 mt-3 p-3 bg-gradient-to-r from-teal/15 via-primary/10 to-teal/15 border border-teal/30 rounded-xl flex items-center gap-3"
+          className="mx-4 mt-3 p-3 bg-gradient-to-r from-teal/15 via-primary/10 to-teal/15 border border-teal/30 rounded-xl"
         >
-          <motion.div 
-            className="w-10 h-10 rounded-full bg-gradient-to-br from-teal to-primary flex items-center justify-center"
-            animate={{ scale: [1, 1.05, 1] }}
-            transition={{ duration: 2, repeat: Infinity }}
-          >
-            <Truck className="w-5 h-5 text-white" />
-          </motion.div>
-          <div className="flex-1">
-            <p className="text-xs text-muted-foreground">Next Delivery</p>
-            <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-teal" />
-              <span className="font-semibold text-sm">{formatShippingDate(nextShippingDate)}</span>
+          <div className="flex items-center gap-3">
+            <motion.div 
+              className="w-10 h-10 rounded-full bg-gradient-to-br from-teal to-primary flex items-center justify-center"
+              animate={{ scale: [1, 1.05, 1] }}
+              transition={{ duration: 2, repeat: Infinity }}
+            >
+              <Truck className="w-5 h-5 text-white" />
+            </motion.div>
+            <div className="flex-1">
+              <p className="text-xs text-muted-foreground">Next Delivery</p>
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-teal" />
+                <span className="font-semibold text-sm">{formatShippingDate(nextShippingDate)}</span>
+              </div>
+              {orderWindowCloseDate && (
+                <div className="flex items-center gap-1 mt-1">
+                  <Timer className="w-3 h-3 text-coral" />
+                  <span className="text-xs text-muted-foreground">
+                    Order by: <span className="font-medium text-coral">{formatShippingDate(orderWindowCloseDate)}</span>
+                  </span>
+                </div>
+              )}
             </div>
           </div>
-          <Button className="bg-gradient-to-r from-coral to-pink text-white border-0 shadow-lg shadow-coral/30 hover:shadow-xl hover:shadow-coral/40" size="sm" onClick={() => navigate('/cart')}>
-            Order Now
-          </Button>
         </motion.div>
       )}
 
@@ -321,35 +309,35 @@ export default function HomePage() {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -100 }}
               transition={{ duration: 0.5, ease: 'easeInOut' }}
-              className={`relative p-5 bg-gradient-to-r ${bannerSlides[currentBanner]?.color || 'from-primary to-primary/80'} cursor-pointer`}
-              onClick={() => handleBannerClick(currentBanner)}
+              className={`relative p-5 bg-gradient-to-r ${staticBanners[currentBanner]?.color || 'from-primary to-primary/80'} cursor-pointer`}
+              onClick={() => setCurrentBanner((prev) => (prev + 1) % staticBanners.length)}
             >
               <div className="relative z-10 flex items-center justify-between">
-                <div>
+                <div className="flex-1">
                   <motion.p 
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.2 }}
-                    className="text-primary-foreground/80 text-xs font-medium flex items-center gap-1"
+                    className="text-white/90 text-xs font-medium flex items-center gap-1"
                   >
                     <Sparkles className="w-3 h-3" />
-                    Shop Now
+                    Featured
                   </motion.p>
                   <motion.h2 
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.3 }}
-                    className="text-xl font-bold text-primary-foreground"
+                    className="text-xl font-bold text-white drop-shadow-md"
                   >
-                    {bannerSlides[currentBanner]?.title}
+                    {staticBanners[currentBanner]?.title}
                   </motion.h2>
                   <motion.p 
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.4 }}
-                    className="text-primary-foreground/90 text-sm"
+                    className="text-white/90 text-sm mt-1"
                   >
-                    {bannerSlides[currentBanner]?.subtitle}
+                    {staticBanners[currentBanner]?.subtitle}
                   </motion.p>
                 </div>
                 <motion.div
@@ -357,24 +345,15 @@ export default function HomePage() {
                   transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
                   className="text-5xl"
                 >
-                  {bannerSlides[currentBanner]?.icon}
+                  {staticBanners[currentBanner]?.icon}
                 </motion.div>
               </div>
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ delay: 0.5 }}
-              >
-                <Button size="sm" variant="secondary" className="mt-3">
-                  Explore
-                </Button>
-              </motion.div>
             </motion.div>
           </AnimatePresence>
           
           {/* Banner indicators */}
           <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5">
-            {bannerSlides.map((_, idx) => (
+            {staticBanners.map((_, idx) => (
               <motion.button
                 key={idx}
                 onClick={() => setCurrentBanner(idx)}
@@ -433,6 +412,7 @@ export default function HomePage() {
           <h2 className="font-bold text-lg">Categories</h2>
           <motion.button 
             whileHover={{ x: 3 }}
+            onClick={() => navigate('/search')}
             className="text-sm text-primary font-semibold flex items-center gap-1"
           >
             See all
@@ -447,7 +427,8 @@ export default function HomePage() {
               onClick={() => {
                 setSelectedCategory(null);
                 setActiveQuickAction(null);
-                loadAllProducts();
+                setDisplayedProducts(trendingProducts);
+                setShowLoadMore(true);
               }}
             />
           </motion.div>
@@ -488,13 +469,6 @@ export default function HomePage() {
               </motion.div>
               <h2 className="font-bold text-lg">Featured Products</h2>
             </div>
-            <motion.button 
-              whileHover={{ x: 3 }}
-              className="text-sm text-primary font-semibold flex items-center gap-1"
-            >
-              See all
-              <ChevronRight className="w-4 h-4" />
-            </motion.button>
           </div>
           <div className="flex gap-4 overflow-x-auto px-4 no-scrollbar pb-2">
             {featuredProducts.map((product, idx) => (
@@ -515,7 +489,7 @@ export default function HomePage() {
         </motion.section>
       )}
 
-      {/* All Products Grid with staggered animations */}
+      {/* Trending Products Grid with staggered animations */}
       <motion.section
         variants={containerVariants}
         initial="hidden"
@@ -528,10 +502,10 @@ export default function HomePage() {
               ? activeQuickAction === 'trending' ? 'Trending Products'
                 : activeQuickAction === 'recent' ? 'Recently Added'
                 : 'Special Deals'
-              : selectedCategory || 'All Products'}
+              : selectedCategory || 'Trending Products'}
           </h2>
           <span className="text-xs text-muted-foreground bg-secondary px-2 py-1 rounded-full">
-            {allProducts.length} items
+            {displayedProducts.length} items
           </span>
         </div>
         <div className="grid grid-cols-2 gap-4">
@@ -546,7 +520,7 @@ export default function HomePage() {
                   <ProductCardSkeleton />
                 </motion.div>
               ))
-            : allProducts.map((product, idx) => (
+            : displayedProducts.map((product, idx) => (
                 <motion.div 
                   key={product.id} 
                   variants={itemVariants}
@@ -561,7 +535,26 @@ export default function HomePage() {
               ))}
         </div>
         
-        {!isLoading && allProducts.length === 0 && (
+        {/* Load More Button */}
+        {!isLoading && showLoadMore && displayedProducts.length > 0 && !selectedCategory && !activeQuickAction && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-6 text-center"
+          >
+            <Button 
+              variant="outline" 
+              size="lg" 
+              onClick={loadMoreProducts}
+              disabled={isLoadingMore}
+              className="w-full max-w-xs"
+            >
+              {isLoadingMore ? 'Loading...' : 'Load More Products'}
+            </Button>
+          </motion.div>
+        )}
+        
+        {!isLoading && displayedProducts.length === 0 && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}

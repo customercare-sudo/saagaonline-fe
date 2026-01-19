@@ -118,6 +118,13 @@ export const ordersApi = {
   },
   getById: (orderId: string) => api.get<Order>(`/orders/${orderId}`, true),
   updateStatus: (orderId: string, status: string) => api.put<Order>(`/orders/${orderId}/status`, { status }),
+  cancel: (orderId: string) => api.post<Order>(`/orders/${orderId}/cancel`, {}),
+};
+
+// Coupons API
+export const couponsApi = {
+  validate: (code: string, orderTotal: number) => 
+    api.post<CouponValidationResponse>('/coupons/validate', { code, orderTotal }),
 };
 
 // Payment API
@@ -148,12 +155,31 @@ export const shippingDatesApi = {
 // Types
 export interface ShippingDate {
   date: string;
+  orderWindowCloseDate?: string;
   slots?: string[];
 }
 
 export interface ShippingDatesResponse {
   dates: ShippingDate[];
   nextAvailable?: string;
+  orderWindowCloseDate?: string;
+}
+
+export interface CouponValidationResponse {
+  valid: boolean;
+  error?: string;
+  coupon?: {
+    couponId: string;
+    code: string;
+    discountType: 'percentage' | 'fixed';
+    discountValue: number;
+    description?: string;
+  };
+  discount?: {
+    discountAmount: number;
+    originalTotal: number;
+    finalTotal: number;
+  };
 }
 export interface Product {
   id: string;
@@ -166,6 +192,9 @@ export interface Product {
   weight: string;
   price: number;
   originalPrice?: number;
+  discountedPrice?: number;
+  discountPercent?: number;
+  hasDiscount?: boolean;
   currency: string;
   stock: number;
   inStock: boolean;
@@ -241,7 +270,12 @@ export interface CreateOrderRequest {
   paymentMethod: string;
   paymentIntentId?: string;
   totalAmount: number;
+  subtotal?: number;
+  couponId?: string;
+  couponCode?: string;
+  discountAmount?: number;
   notes?: string;
+  shippingDateId?: string;
 }
 
 export interface Order {

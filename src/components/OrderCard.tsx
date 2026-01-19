@@ -75,17 +75,6 @@ export function OrderCard({ order, onClick }: OrderCardProps) {
         </div>
         <p className="font-bold text-lg">${order.totalAmount.toFixed(2)}</p>
       </div>
-
-      {order.estimatedDelivery && order.status !== 'delivered' && order.status !== 'cancelled' && (
-        <div className="pt-3 border-t border-border">
-          <p className="text-xs text-muted-foreground">
-            Estimated delivery:{' '}
-            <span className="font-semibold text-foreground">
-              {format(new Date(order.estimatedDelivery), 'MMM d, yyyy')}
-            </span>
-          </p>
-        </div>
-      )}
     </motion.div>
   );
 }
