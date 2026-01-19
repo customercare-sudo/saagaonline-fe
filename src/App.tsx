@@ -16,6 +16,7 @@ import OrderDetailPage from "./pages/OrderDetailPage";
 import ProfilePage from "./pages/ProfilePage";
 import AddressesPage from "./pages/AddressesPage";
 import AddAddressPage from "./pages/AddAddressPage";
+import EditAddressPage from "./pages/EditAddressPage";
 import AuthPage from "./pages/AuthPage";
 import PaymentMethodsPage from "./pages/PaymentMethodsPage";
 import SupportPage from "./pages/SupportPage";
@@ -46,6 +47,7 @@ const App = () => (
                 <Route path="/profile/edit" element={<EditProfilePage />} />
                 <Route path="/addresses" element={<AddressesPage />} />
                 <Route path="/addresses/new" element={<AddAddressPage />} />
+                <Route path="/addresses/:addressId/edit" element={<EditAddressPage />} />
                 <Route path="/payment-methods" element={<PaymentMethodsPage />} />
                 <Route path="/support" element={<SupportPage />} />
                 <Route path="/settings" element={<SettingsPage />} />

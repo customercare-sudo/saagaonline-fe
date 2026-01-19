@@ -1,10 +1,8 @@
 import { motion } from 'framer-motion';
-import { Plus, Minus, Star } from 'lucide-react';
+import { Plus, Minus, Star, Percent } from 'lucide-react';
 import { Product } from '@/lib/api';
 import { useCart } from '@/contexts/CartContext';
-import { useAuth } from '@/contexts/AuthContext';
 import { Button } from './ui/button';
-import { cn } from '@/lib/utils';
 
 interface ProductCardProps {
   product: Product;
@@ -13,10 +11,15 @@ interface ProductCardProps {
 
 export function ProductCard({ product, onClick }: ProductCardProps) {
   const { items, addToCart, updateQuantity } = useCart();
-  const { isAuthenticated } = useAuth();
 
   const cartItem = items.find((item) => item.productId === product.id);
   const quantity = cartItem?.quantity || 0;
+
+  // Use API discount fields or fallback to existing logic
+  const hasDiscount = product.hasDiscount || (product.discountPercent && product.discountPercent > 0) || (product.discount && product.discount > 0);
+  const discountPercent = product.discountPercent || product.discount || 0;
+  const displayPrice = product.discountedPrice || product.price;
+  const originalPrice = product.originalPrice || (hasDiscount ? product.price : undefined);
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -48,14 +51,16 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
           </div>
         )}
         
-        {product.discount && product.discount > 0 && (
-          <motion.span 
+        {/* Discount Badge */}
+        {hasDiscount && discountPercent > 0 && (
+          <motion.div 
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
-            className="absolute top-1 left-1 bg-gradient-to-r from-coral to-pink text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md shadow-sm"
+            className="absolute top-1 left-1 bg-gradient-to-r from-coral to-pink text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md shadow-sm flex items-center gap-0.5"
           >
-            -{product.discount}%
-          </motion.span>
+            <Percent className="w-2.5 h-2.5" />
+            {discountPercent}% OFF
+          </motion.div>
         )}
 
         {product.featured && (
@@ -92,11 +97,11 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
         <div className="flex items-center justify-between pt-0.5">
           <div>
             <span className="font-bold text-sm text-foreground">
-              ${product.price.toFixed(2)}
+              ${displayPrice.toFixed(2)}
             </span>
-            {product.originalPrice && product.originalPrice > product.price && (
+            {originalPrice && originalPrice > displayPrice && (
               <span className="text-[10px] text-muted-foreground line-through ml-1">
-                ${product.originalPrice.toFixed(2)}
+                ${originalPrice.toFixed(2)}
               </span>
             )}
           </div>

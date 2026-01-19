@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { SingaporePhoneInput } from '@/components/SingaporePhoneInput';
 import { addressesApi } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
@@ -41,11 +40,6 @@ export default function AddAddressPage() {
 
     if (!formData.fullName || !formData.phone || !formData.addressLine1 || !formData.postalCode) {
       toast.error('Please fill in all required fields');
-      return;
-    }
-
-    if (!isPhoneValid) {
-      toast.error('Please enter a valid Singapore phone number');
       return;
     }
 
@@ -96,10 +90,12 @@ export default function AddAddressPage() {
 
         <div className="space-y-2">
           <Label htmlFor="phone">Phone Number *</Label>
-          <SingaporePhoneInput
+          <Input
             id="phone"
+            type="tel"
+            placeholder="+65 8123 4567"
             value={formData.phone}
-            onChange={handlePhoneChange}
+            onChange={(e) => handleChange('phone', e.target.value)}
           />
         </div>
 

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Package, MapPin, CreditCard, Calendar, ChevronRight, ArrowLeft } from 'lucide-react';
+import { Package, MapPin, CreditCard, Calendar, ArrowLeft, XCircle, Tag } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +9,18 @@ import { ordersApi, Order } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { format, parseISO } from 'date-fns';
+import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-500/20 text-yellow-700 border-yellow-500/30',
@@ -25,6 +37,7 @@ export default function OrderDetailPage() {
   const { isAuthenticated } = useAuth();
   const [order, setOrder] = useState<Order | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated && orderId) {
@@ -45,6 +58,21 @@ export default function OrderDetailPage() {
     }
   };
 
+  const handleCancelOrder = async () => {
+    if (!orderId) return;
+    setIsCancelling(true);
+    try {
+      await ordersApi.cancel(orderId);
+      toast.success('Order cancelled successfully');
+      loadOrder(); // Reload to get updated status
+    } catch (error) {
+      console.error('Failed to cancel order:', error);
+      toast.error('Failed to cancel order. Please try again.');
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
   const formatDate = (dateStr: string) => {
     try {
       return format(parseISO(dateStr), 'MMM d, yyyy • h:mm a');
@@ -53,10 +81,12 @@ export default function OrderDetailPage() {
     }
   };
 
+  const canCancelOrder = order?.status === 'pending';
+
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-background pb-24">
-        <PageHeader title="Order Details" />
+        <PageHeader title="Order Details" showBack />
         <div className="flex flex-col items-center justify-center px-4 py-20 text-center">
           <Package className="w-16 h-16 text-muted-foreground mb-4" />
           <h3 className="font-semibold text-lg mb-2">Sign in to view order</h3>
@@ -72,7 +102,7 @@ export default function OrderDetailPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background pb-24">
-        <PageHeader title="Order Details" />
+        <PageHeader title="Order Details" showBack />
         <div className="flex items-center justify-center py-20">
           <LoadingSpinner />
         </div>
@@ -83,7 +113,7 @@ export default function OrderDetailPage() {
   if (!order) {
     return (
       <div className="min-h-screen bg-background pb-24">
-        <PageHeader title="Order Details" />
+        <PageHeader title="Order Details" showBack />
         <div className="flex flex-col items-center justify-center px-4 py-20 text-center">
           <Package className="w-16 h-16 text-muted-foreground mb-4" />
           <h3 className="font-semibold text-lg mb-2">Order not found</h3>
@@ -101,6 +131,7 @@ export default function OrderDetailPage() {
       <PageHeader 
         title={`Order #${order.orderId.slice(-8).toUpperCase()}`}
         subtitle={formatDate(order.createdAt)}
+        showBack
       />
 
       <div className="px-4 mt-4 space-y-4">
@@ -194,10 +225,21 @@ export default function OrderDetailPage() {
             <h3 className="font-semibold">Payment Summary</h3>
           </div>
           <div className="space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Subtotal</span>
-              <span>${order.totalAmount?.toFixed(2)}</span>
-            </div>
+            {(order as any).subtotal && (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Subtotal</span>
+                <span>${(order as any).subtotal?.toFixed(2)}</span>
+              </div>
+            )}
+            {(order as any).discountAmount && (order as any).discountAmount > 0 && (
+              <div className="flex justify-between text-success">
+                <span className="flex items-center gap-1">
+                  <Tag className="w-3 h-3" />
+                  Discount {(order as any).couponCode && `(${(order as any).couponCode})`}
+                </span>
+                <span>-${(order as any).discountAmount?.toFixed(2)}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-muted-foreground">Delivery</span>
               <span className="text-success">Free</span>
@@ -218,15 +260,46 @@ export default function OrderDetailPage() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
-          className="flex gap-3 pt-2"
+          className="space-y-3 pt-2"
         >
-          <Button variant="outline" className="flex-1" onClick={() => navigate('/orders')}>
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            All Orders
-          </Button>
-          <Button className="flex-1" onClick={() => navigate('/support')}>
-            Need Help?
-          </Button>
+          {canCancelOrder && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button 
+                  variant="destructive" 
+                  className="w-full"
+                  disabled={isCancelling}
+                >
+                  <XCircle className="w-4 h-4 mr-2" />
+                  {isCancelling ? 'Cancelling...' : 'Cancel Order'}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Cancel Order</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Are you sure you want to cancel this order? This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep Order</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleCancelOrder} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                    Yes, Cancel Order
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+          
+          <div className="flex gap-3">
+            <Button variant="outline" className="flex-1" onClick={() => navigate('/orders')}>
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              All Orders
+            </Button>
+            <Button className="flex-1" onClick={() => navigate('/support')}>
+              Need Help?
+            </Button>
+          </div>
         </motion.div>
       </div>
     </div>

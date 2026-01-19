@@ -25,17 +25,7 @@ interface PaymentMethod {
 }
 
 export default function PaymentMethodsPage() {
-  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([
-    {
-      id: '1',
-      type: 'card',
-      last4: '4242',
-      brand: 'Visa',
-      expiryMonth: 12,
-      expiryYear: 2025,
-      isDefault: true,
-    },
-  ]);
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [cardNumber, setCardNumber] = useState('');
   const [expiryDate, setExpiryDate] = useState('');
@@ -43,6 +33,20 @@ export default function PaymentMethodsPage() {
 
   const handleAddCard = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!cardNumber || cardNumber.length < 16) {
+      toast.error('Please enter a valid card number');
+      return;
+    }
+    if (!expiryDate || expiryDate.length < 5) {
+      toast.error('Please enter a valid expiry date');
+      return;
+    }
+    if (!cvv || cvv.length < 3) {
+      toast.error('Please enter a valid CVV');
+      return;
+    }
+
     // In production, this would integrate with Stripe or another payment processor
     const newCard: PaymentMethod = {
       id: Date.now().toString(),
@@ -78,7 +82,7 @@ export default function PaymentMethodsPage() {
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      <PageHeader title="Payment Methods" />
+      <PageHeader title="Payment Methods" showBack />
 
       <div className="p-4 space-y-4">
         {paymentMethods.length === 0 ? (
@@ -153,7 +157,7 @@ export default function PaymentMethodsPage() {
               Add Payment Method
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="mx-4 max-w-[calc(100vw-2rem)] sm:max-w-md">
             <DialogHeader>
               <DialogTitle>Add Payment Method</DialogTitle>
             </DialogHeader>
