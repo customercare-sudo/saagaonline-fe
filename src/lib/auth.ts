@@ -36,8 +36,11 @@ export interface AuthUser {
 export const authService = {
   signUp: (data: SignUpData): Promise<void> => {
     return new Promise((resolve, reject) => {
+      // Normalize email to lowercase for case-insensitive handling
+      const normalizedEmail = data.email.toLowerCase().trim();
+      
       const attributeList: CognitoUserAttribute[] = [
-        new CognitoUserAttribute({ Name: 'email', Value: data.email }),
+        new CognitoUserAttribute({ Name: 'email', Value: normalizedEmail }),
         new CognitoUserAttribute({ Name: 'name', Value: data.name }),
       ];
 
@@ -45,7 +48,7 @@ export const authService = {
         attributeList.push(new CognitoUserAttribute({ Name: 'phone_number', Value: data.phone }));
       }
 
-      userPool.signUp(data.email, data.password, attributeList, [], (err, result) => {
+      userPool.signUp(normalizedEmail, data.password, attributeList, [], (err, result) => {
         if (err) {
           reject(err);
           return;
@@ -57,7 +60,9 @@ export const authService = {
 
   confirmSignUp: (email: string, code: string): Promise<void> => {
     return new Promise((resolve, reject) => {
-      const cognitoUser = new CognitoUser({ Username: email, Pool: userPool });
+      // Normalize email to lowercase for case-insensitive handling
+      const normalizedEmail = email.toLowerCase().trim();
+      const cognitoUser = new CognitoUser({ Username: normalizedEmail, Pool: userPool });
       cognitoUser.confirmRegistration(code, true, (err, result) => {
         if (err) {
           reject(err);
@@ -70,7 +75,9 @@ export const authService = {
 
   resendConfirmationCode: (email: string): Promise<void> => {
     return new Promise((resolve, reject) => {
-      const cognitoUser = new CognitoUser({ Username: email, Pool: userPool });
+      // Normalize email to lowercase for case-insensitive handling
+      const normalizedEmail = email.toLowerCase().trim();
+      const cognitoUser = new CognitoUser({ Username: normalizedEmail, Pool: userPool });
       cognitoUser.resendConfirmationCode((err, result) => {
         if (err) {
           reject(err);
@@ -83,12 +90,15 @@ export const authService = {
 
   signIn: (email: string, password: string): Promise<AuthTokens> => {
     return new Promise((resolve, reject) => {
+      // Normalize email to lowercase for case-insensitive handling
+      const normalizedEmail = email.toLowerCase().trim();
+      
       const authDetails = new AuthenticationDetails({
-        Username: email,
+        Username: normalizedEmail,
         Password: password,
       });
 
-      const cognitoUser = new CognitoUser({ Username: email, Pool: userPool });
+      const cognitoUser = new CognitoUser({ Username: normalizedEmail, Pool: userPool });
 
       cognitoUser.authenticateUser(authDetails, {
         onSuccess: (session: CognitoUserSession) => {
@@ -200,7 +210,9 @@ export const authService = {
 
   forgotPassword: (email: string): Promise<void> => {
     return new Promise((resolve, reject) => {
-      const cognitoUser = new CognitoUser({ Username: email, Pool: userPool });
+      // Normalize email to lowercase for case-insensitive handling
+      const normalizedEmail = email.toLowerCase().trim();
+      const cognitoUser = new CognitoUser({ Username: normalizedEmail, Pool: userPool });
       cognitoUser.forgotPassword({
         onSuccess: () => resolve(),
         onFailure: (err) => reject(err),
@@ -210,7 +222,9 @@ export const authService = {
 
   confirmPassword: (email: string, code: string, newPassword: string): Promise<void> => {
     return new Promise((resolve, reject) => {
-      const cognitoUser = new CognitoUser({ Username: email, Pool: userPool });
+      // Normalize email to lowercase for case-insensitive handling
+      const normalizedEmail = email.toLowerCase().trim();
+      const cognitoUser = new CognitoUser({ Username: normalizedEmail, Pool: userPool });
       cognitoUser.confirmPassword(code, newPassword, {
         onSuccess: () => resolve(),
         onFailure: (err) => reject(err),

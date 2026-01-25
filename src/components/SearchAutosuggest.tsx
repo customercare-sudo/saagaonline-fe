@@ -30,7 +30,7 @@ export function SearchAutosuggest({ onSearch, className }: SearchAutosuggestProp
   }, []);
 
   useEffect(() => {
-    if (query.length < 2) {
+    if (query.trim().length < 1) {
       setSuggestions([]);
       setIsOpen(false);
       return;
@@ -39,15 +39,19 @@ export function SearchAutosuggest({ onSearch, className }: SearchAutosuggestProp
     const debounce = setTimeout(async () => {
       setIsLoading(true);
       try {
-        const res = await productsApi.search(query, 6);
-        setSuggestions(res.products || []);
-        setIsOpen(true);
+        const res = await productsApi.search(query.trim(), 8);
+        const products = res.products || [];
+        setSuggestions(products);
+        if (products.length > 0) {
+          setIsOpen(true);
+        }
       } catch (error) {
         console.error('Search failed:', error);
+        setSuggestions([]);
       } finally {
         setIsLoading(false);
       }
-    }, 300);
+    }, 200);
 
     return () => clearTimeout(debounce);
   }, [query]);
