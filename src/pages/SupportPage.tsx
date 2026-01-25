@@ -107,16 +107,31 @@ export default function SupportPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email || !message) {
+    if (!name.trim() || !email.trim() || !message.trim()) {
       toast.error('Please fill in all fields');
       return;
     }
 
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+
     setIsSubmitting(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    
+    // Open mailto link to send email to onlinesaaga@gmail.com
+    const subject = encodeURIComponent(`Support Request from ${name.trim()}`);
+    const body = encodeURIComponent(
+      `Name: ${name.trim()}\nEmail: ${email.trim()}\n\nMessage:\n${message.trim()}`
+    );
+    const mailtoLink = `mailto:onlinesaaga@gmail.com?subject=${subject}&body=${body}`;
+    
+    window.location.href = mailtoLink;
+    
     setIsSubmitting(false);
-    toast.success('Message sent! We\'ll get back to you soon.');
+    toast.success('Opening your email client...');
     setName('');
     setEmail('');
     setMessage('');
@@ -143,7 +158,7 @@ export default function SupportPage() {
             <span className="font-medium text-sm">Call Us</span>
           </a>
           <a
-            href="mailto:support@saagaonline.com"
+            href="mailto:onlinesaaga@gmail.com"
             className="bg-card rounded-2xl p-4 shadow-card flex flex-col items-center gap-2 hover:bg-secondary/50 transition-colors"
           >
             <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
