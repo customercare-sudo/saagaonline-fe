@@ -80,17 +80,15 @@ export default function ProductDetailPage() {
         animate={{ opacity: 1, scale: 1 }}
         className="relative aspect-square bg-secondary/30"
       >
-        {images[selectedImage] ? (
-          <img
-            src={images[selectedImage]}
-            alt={product.name}
-            className="w-full h-full object-contain p-8"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-            No Image
-          </div>
-        )}
+        <img
+          src={images[selectedImage] || '/placeholder.svg'}
+          alt={product.name}
+          className="w-full h-full object-contain p-8"
+          onError={(e) => {
+            const target = e.target as HTMLImageElement;
+            target.src = '/placeholder.svg';
+          }}
+        />
 
         {/* Image Indicators */}
         {images.length > 1 && (
@@ -128,14 +126,16 @@ export default function ProductDetailPage() {
         {/* Name */}
         <h1 className="text-2xl font-bold mb-2">{product.name}</h1>
 
-        {/* Rating */}
-        {product.rating && (
+        {/* Rating - only show if rating exists and is greater than 0 */}
+        {product.rating !== undefined && product.rating > 0 && (
           <div className="flex items-center gap-2 mb-4">
             <div className="flex items-center gap-1 bg-success/10 px-2 py-1 rounded-full">
               <Star className="w-4 h-4 fill-success text-success" />
               <span className="text-sm font-semibold text-success">{product.rating}</span>
             </div>
-            <span className="text-sm text-muted-foreground">({product.reviewCount} reviews)</span>
+            {product.reviewCount !== undefined && product.reviewCount > 0 && (
+              <span className="text-sm text-muted-foreground">({product.reviewCount} reviews)</span>
+            )}
           </div>
         )}
 
@@ -182,7 +182,7 @@ export default function ProductDetailPage() {
         initial={{ opacity: 0, y: 50 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="fixed bottom-0 left-0 right-0 p-4 bg-background/95 backdrop-blur-xl border-t border-border safe-bottom"
+        className="fixed bottom-20 left-0 right-0 p-4 bg-background/95 backdrop-blur-xl border-t border-border z-40"
       >
         <div className="flex items-center gap-4 max-w-lg mx-auto">
           {quantity > 0 ? (
