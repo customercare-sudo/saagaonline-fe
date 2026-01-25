@@ -20,7 +20,7 @@ export function BottomNav() {
   const itemCount = cart?.itemCount ?? 0;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-gradient-to-r from-primary via-teal to-primary backdrop-blur-xl border-t border-white/20 safe-bottom shadow-lg">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-gradient-to-r from-slate-900 via-emerald-900 to-slate-900 backdrop-blur-xl border-t border-white/20 safe-bottom shadow-lg">
       <div className="flex items-center justify-around h-16 max-w-lg mx-auto px-2">
         {navItems.map((item) => {
           const isActive = location.pathname === item.path;

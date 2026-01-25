@@ -20,7 +20,7 @@ export function PageHeader({ title, subtitle, showBack, rightAction, className }
     <motion.header
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
-      className={cn('sticky top-0 z-40 bg-gradient-to-r from-primary via-teal to-primary safe-top shadow-lg', className)}
+      className={cn('sticky top-0 z-40 bg-gradient-to-r from-slate-900 via-emerald-900 to-slate-900 safe-top shadow-lg', className)}
     >
       <div className="flex items-center justify-between h-16 px-4">
         <div className="flex items-center gap-3">

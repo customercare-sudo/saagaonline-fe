@@ -1,0 +1,199 @@
+import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { useParams, useNavigate } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
+import { PageHeader } from '@/components/PageHeader';
+import { ProductCard } from '@/components/ProductCard';
+import { ProductCardSkeleton } from '@/components/LoadingSpinner';
+import { productsApi, Product } from '@/lib/api';
+import { cn } from '@/lib/utils';
+
+interface Subcategory {
+  id: string;
+  name: string;
+  category: string;
+  productCount: number;
+}
+
+interface SubcategoriesResponse {
+  subcategories: Subcategory[];
+  count: number;
+}
+
+const BASE_URL = 'https://cfrgxy85j4.execute-api.ap-southeast-1.amazonaws.com/dev';
+
+export default function CategoryProductsPage() {
+  const { category } = useParams<{ category: string }>();
+  const navigate = useNavigate();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(false);
+
+  useEffect(() => {
+    if (category) {
+      loadSubcategories();
+      loadProducts();
+    }
+  }, [category]);
+
+  useEffect(() => {
+    if (category) {
+      loadProducts();
+    }
+  }, [selectedSubcategory]);
+
+  const loadSubcategories = async () => {
+    try {
+      const response = await fetch(
+        `${BASE_URL}/subcategories?category=${encodeURIComponent(category || '')}`
+      );
+      if (response.ok) {
+        const data: SubcategoriesResponse = await response.json();
+        setSubcategories(data.subcategories || []);
+      }
+    } catch (error) {
+      console.error('Failed to load subcategories:', error);
+    }
+  };
+
+  const loadProducts = async () => {
+    setIsLoadingProducts(true);
+    try {
+      const params = new URLSearchParams();
+      params.set('category', category || '');
+      if (selectedSubcategory) {
+        params.set('subCategory', selectedSubcategory);
+      }
+      params.set('limit', '50');
+
+      const response = await fetch(`${BASE_URL}/products?${params.toString()}`);
+      if (response.ok) {
+        const data = await response.json();
+        setProducts(data.products || []);
+      }
+    } catch (error) {
+      console.error('Failed to load products:', error);
+    } finally {
+      setIsLoading(false);
+      setIsLoadingProducts(false);
+    }
+  };
+
+  const decodedCategory = category ? decodeURIComponent(category) : '';
+
+  return (
+    <div className="min-h-screen bg-background pb-24">
+      <PageHeader title={decodedCategory} showBack />
+
+      <div className="flex">
+        {/* Left Subcategory Panel */}
+        {subcategories.length > 0 && (
+          <motion.aside
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="w-28 sm:w-36 flex-shrink-0 bg-card border-r border-border min-h-[calc(100vh-4rem)]"
+          >
+            <div className="sticky top-16 py-2">
+              {/* All option */}
+              <button
+                onClick={() => setSelectedSubcategory(null)}
+                className={cn(
+                  'w-full text-left px-3 py-3 text-sm transition-all border-l-3',
+                  !selectedSubcategory
+                    ? 'bg-primary/10 border-l-primary text-primary font-semibold'
+                    : 'border-l-transparent text-muted-foreground hover:bg-secondary/50'
+                )}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="truncate">All</span>
+                  {!selectedSubcategory && (
+                    <ChevronRight className="w-4 h-4 flex-shrink-0" />
+                  )}
+                </div>
+              </button>
+
+              {/* Subcategory buttons */}
+              {subcategories.map((sub) => (
+                <button
+                  key={sub.id}
+                  onClick={() => setSelectedSubcategory(sub.name)}
+                  className={cn(
+                    'w-full text-left px-3 py-3 text-sm transition-all border-l-3',
+                    selectedSubcategory === sub.name
+                      ? 'bg-primary/10 border-l-primary text-primary font-semibold'
+                      : 'border-l-transparent text-muted-foreground hover:bg-secondary/50'
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="truncate text-xs leading-tight">{sub.name}</span>
+                    {selectedSubcategory === sub.name && (
+                      <ChevronRight className="w-4 h-4 flex-shrink-0" />
+                    )}
+                  </div>
+                  <span className="text-[10px] text-muted-foreground">
+                    {sub.productCount} items
+                  </span>
+                </button>
+              ))}
+            </div>
+          </motion.aside>
+        )}
+
+        {/* Products Grid */}
+        <main className="flex-1 p-4">
+          {isLoading ? (
+            <div className="grid grid-cols-2 gap-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <ProductCardSkeleton key={i} />
+              ))}
+            </div>
+          ) : isLoadingProducts ? (
+            <div className="grid grid-cols-2 gap-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <ProductCardSkeleton key={i} />
+              ))}
+            </div>
+          ) : products.length > 0 ? (
+            <>
+              <p className="text-sm text-muted-foreground mb-3">
+                {products.length} product{products.length !== 1 ? 's' : ''}
+                {selectedSubcategory && ` in ${selectedSubcategory}`}
+              </p>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="grid grid-cols-2 gap-3"
+              >
+                {products.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    onClick={() => navigate(`/product/${product.id}`)}
+                  />
+                ))}
+              </motion.div>
+            </>
+          ) : (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex flex-col items-center justify-center py-20 text-center"
+            >
+              <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-4">
+                <span className="text-4xl">📦</span>
+              </div>
+              <h3 className="font-semibold text-lg mb-2">No products found</h3>
+              <p className="text-muted-foreground text-sm max-w-xs">
+                {selectedSubcategory
+                  ? `No products in "${selectedSubcategory}" subcategory`
+                  : `No products in this category`}
+              </p>
+            </motion.div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

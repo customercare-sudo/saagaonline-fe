@@ -33,19 +33,22 @@ const staticBanners = [
   {
     title: 'Madurai Ghee',
     subtitle: 'Freshly made by local farmers of Madurai',
-    color: 'from-amber-500 via-yellow-500 to-amber-600',
+    color: 'from-amber-900 via-amber-800 to-yellow-900',
+    textColor: 'text-amber-50',
     icon: '🧈',
   },
   {
     title: 'Kumbakonam Coffee',
     subtitle: 'Fresh ground coffee delivered at your doorstep',
-    color: 'from-amber-800 via-amber-700 to-amber-900',
+    color: 'from-stone-900 via-amber-950 to-stone-900',
+    textColor: 'text-amber-50',
     icon: '☕',
   },
   {
     title: 'Products from India',
     subtitle: 'Buy at MRP price in India, delivered to your doorstep',
-    color: 'from-orange-500 via-white to-green-500',
+    color: 'from-emerald-900 via-slate-900 to-orange-900',
+    textColor: 'text-white',
     icon: '🇮🇳',
   },
 ];
@@ -214,7 +217,7 @@ export default function HomePage() {
       <motion.header
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="sticky top-0 z-40 bg-gradient-to-r from-primary via-teal to-primary px-4 pt-4 pb-4 safe-top shadow-lg"
+        className="sticky top-0 z-40 bg-gradient-to-r from-slate-900 via-emerald-900 to-slate-900 px-4 pt-4 pb-4 safe-top shadow-lg"
       >
         {/* Decorative elements */}
         <div className="absolute inset-0 overflow-hidden">
@@ -318,7 +321,7 @@ export default function HomePage() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.2 }}
-                    className="text-white/90 text-xs font-medium flex items-center gap-1"
+                    className={`${staticBanners[currentBanner]?.textColor || 'text-white'} opacity-90 text-xs font-medium flex items-center gap-1`}
                   >
                     <Sparkles className="w-3 h-3" />
                     Featured
@@ -327,7 +330,7 @@ export default function HomePage() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.3 }}
-                    className="text-xl font-bold text-white drop-shadow-md"
+                    className={`text-xl font-bold ${staticBanners[currentBanner]?.textColor || 'text-white'} drop-shadow-md`}
                   >
                     {staticBanners[currentBanner]?.title}
                   </motion.h2>
@@ -335,7 +338,7 @@ export default function HomePage() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.4 }}
-                    className="text-white/90 text-sm mt-1"
+                    className={`${staticBanners[currentBanner]?.textColor || 'text-white'} opacity-90 text-sm mt-1`}
                   >
                     {staticBanners[currentBanner]?.subtitle}
                   </motion.p>
@@ -412,7 +415,7 @@ export default function HomePage() {
           <h2 className="font-bold text-lg">Categories</h2>
           <motion.button 
             whileHover={{ x: 3 }}
-            onClick={() => navigate('/search')}
+            onClick={() => selectedCategory ? navigate(`/category/${encodeURIComponent(selectedCategory)}`) : navigate('/search')}
             className="text-sm text-primary font-semibold flex items-center gap-1"
           >
             See all

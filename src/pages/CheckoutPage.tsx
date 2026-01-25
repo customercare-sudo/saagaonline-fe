@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, CreditCard, ChevronRight, Check, Banknote, Truck, Calendar } from 'lucide-react';
+import { MapPin, CreditCard, ChevronRight, Check, Banknote, Truck, Calendar, Tag, X, Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { AddressCard } from '@/components/AddressCard';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { CreditCardForm, CardDetails, validateCard } from '@/components/CreditCardForm';
-import { addressesApi, ordersApi, paymentApi, shippingDatesApi, Address } from '@/lib/api';
+import { addressesApi, ordersApi, paymentApi, shippingDatesApi, couponsApi, Address, CouponValidationResponse } from '@/lib/api';
 import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
@@ -32,10 +32,49 @@ export default function CheckoutPage() {
   const [nextShippingDate, setNextShippingDate] = useState<string | null>(null);
   const [cardDetails, setCardDetails] = useState<CardDetails>({ number: '', expiry: '', cvc: '', name: '' });
   const [isCardValid, setIsCardValid] = useState(false);
+  
+  // Coupon state
+  const [couponCode, setCouponCode] = useState('');
+  const [isValidatingCoupon, setIsValidatingCoupon] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResponse | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
 
   const handleCardChange = (card: CardDetails) => {
     setCardDetails(card);
     setIsCardValid(validateCard(card));
+  };
+
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim()) {
+      setCouponError('Please enter a coupon code');
+      return;
+    }
+
+    setIsValidatingCoupon(true);
+    setCouponError(null);
+
+    try {
+      const result = await couponsApi.validate(couponCode.trim().toUpperCase(), total);
+      if (result.valid) {
+        setAppliedCoupon(result);
+        toast.success(`Coupon applied! You save $${result.discount?.discountAmount.toFixed(2)}`);
+      } else {
+        setCouponError(result.error || 'Invalid coupon code');
+        setAppliedCoupon(null);
+      }
+    } catch (error) {
+      console.error('Coupon validation failed:', error);
+      setCouponError('Failed to validate coupon');
+      setAppliedCoupon(null);
+    } finally {
+      setIsValidatingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponCode('');
+    setCouponError(null);
   };
 
   useEffect(() => {
@@ -112,6 +151,10 @@ export default function CheckoutPage() {
         await paymentApi.confirm(paymentIntentId);
       }
 
+      // Calculate final total with discount
+      const discountAmount = appliedCoupon?.discount?.discountAmount || 0;
+      const finalTotal = total - discountAmount;
+
       // Create order
       const orderData = {
         items: items.map((item) => ({
@@ -132,7 +175,11 @@ export default function CheckoutPage() {
         },
         paymentMethod: paymentMethod === 'cod' ? 'cash_on_delivery' : 'stripe',
         paymentIntentId,
-        totalAmount: total,
+        totalAmount: finalTotal,
+        subtotal: total,
+        couponId: appliedCoupon?.coupon?.couponId,
+        couponCode: appliedCoupon?.coupon?.code,
+        discountAmount: discountAmount,
         notes: orderNotes,
         scheduledDeliveryDate: nextShippingDate,
       };
@@ -400,6 +447,62 @@ export default function CheckoutPage() {
               </div>
             </div>
 
+            {/* Coupon Code Section */}
+            <div className="bg-card rounded-2xl p-4 shadow-card">
+              <div className="flex items-center gap-2 mb-3">
+                <Tag className="w-5 h-5 text-primary" />
+                <span className="font-medium">Coupon Code</span>
+              </div>
+              
+              {appliedCoupon ? (
+                <div className="flex items-center justify-between p-3 bg-success/10 border border-success/20 rounded-xl">
+                  <div>
+                    <p className="font-semibold text-success">{appliedCoupon.coupon?.code}</p>
+                    <p className="text-xs text-muted-foreground">{appliedCoupon.coupon?.description}</p>
+                    <p className="text-sm font-medium text-success">
+                      -${appliedCoupon.discount?.discountAmount.toFixed(2)} off
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={handleRemoveCoupon}
+                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                  >
+                    <X className="w-5 h-5" />
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Enter coupon code"
+                      value={couponCode}
+                      onChange={(e) => {
+                        setCouponCode(e.target.value.toUpperCase());
+                        setCouponError(null);
+                      }}
+                      className="flex-1"
+                    />
+                    <Button
+                      variant="outline"
+                      onClick={handleApplyCoupon}
+                      disabled={isValidatingCoupon || !couponCode.trim()}
+                    >
+                      {isValidatingCoupon ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        'Apply'
+                      )}
+                    </Button>
+                  </div>
+                  {couponError && (
+                    <p className="text-xs text-destructive">{couponError}</p>
+                  )}
+                </div>
+              )}
+            </div>
+
             {/* Order Notes */}
             <div className="space-y-2">
               <Label htmlFor="notes">Delivery Notes (Optional)</Label>
@@ -427,13 +530,19 @@ export default function CheckoutPage() {
                 <span className="text-muted-foreground">Subtotal</span>
                 <span>${total.toFixed(2)}</span>
               </div>
+              {appliedCoupon && (
+                <div className="flex justify-between text-sm text-success">
+                  <span>Discount ({appliedCoupon.coupon?.code})</span>
+                  <span>-${appliedCoupon.discount?.discountAmount.toFixed(2)}</span>
+                </div>
+              )}
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Delivery</span>
                 <span className="text-success">Free</span>
               </div>
               <div className="flex justify-between font-bold text-lg pt-2 border-t border-border">
                 <span>Total</span>
-                <span>${grandTotal.toFixed(2)}</span>
+                <span>${(appliedCoupon?.discount?.finalTotal ?? grandTotal).toFixed(2)}</span>
               </div>
             </div>
             <Button
@@ -443,7 +552,7 @@ export default function CheckoutPage() {
               onClick={handlePlaceOrder}
               disabled={isPlacingOrder}
             >
-              {isPlacingOrder ? 'Placing Order...' : `Place Order • $${grandTotal.toFixed(2)}`}
+              {isPlacingOrder ? 'Placing Order...' : `Place Order • $${(appliedCoupon?.discount?.finalTotal ?? grandTotal).toFixed(2)}`}
             </Button>
           </div>
         </motion.div>
