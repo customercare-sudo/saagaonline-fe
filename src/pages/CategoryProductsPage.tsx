@@ -11,8 +11,10 @@ import { cn } from '@/lib/utils';
 interface Subcategory {
   id: string;
   name: string;
-  category: string;
-  productCount: number;
+  icon?: string;
+  description?: string;
+  parentCategoryName?: string;
+  productCount?: number;
 }
 
 interface SubcategoriesResponse {
@@ -134,14 +136,17 @@ export default function CategoryProductsPage() {
                   )}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="truncate text-xs leading-tight">{sub.name}</span>
+                    {sub.icon && <span className="mr-1">{sub.icon}</span>}
+                    <span className="truncate text-xs leading-tight flex-1">{sub.name}</span>
                     {selectedSubcategory === sub.name && (
                       <ChevronRight className="w-4 h-4 flex-shrink-0" />
                     )}
                   </div>
-                  <span className="text-[10px] text-muted-foreground">
-                    {sub.productCount} items
-                  </span>
+                  {sub.description && (
+                    <span className="text-[10px] text-muted-foreground line-clamp-1">
+                      {sub.description}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
