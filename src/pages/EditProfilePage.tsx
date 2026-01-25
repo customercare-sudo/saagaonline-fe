@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { User, Mail, Phone, Camera } from 'lucide-react';
+import { User, Mail, Phone, Camera, ImageIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,12 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { userApi, UserProfile } from '@/lib/api';
 import { toast } from 'sonner';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 export default function EditProfilePage() {
   const navigate = useNavigate();
@@ -16,6 +22,9 @@ export default function EditProfilePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [showPhotoDialog, setShowPhotoDialog] = useState(false);
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -40,6 +49,30 @@ export default function EditProfilePage() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error('Image size must be less than 5MB');
+        return;
+      }
+      
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setProfilePhoto(reader.result as string);
+        setShowPhotoDialog(false);
+        toast.success('Profile photo updated locally. Backend integration required for permanent storage.');
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemovePhoto = () => {
+    setProfilePhoto(null);
+    setShowPhotoDialog(false);
+    toast.success('Profile photo removed');
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -89,16 +122,71 @@ export default function EditProfilePage() {
         {/* Avatar */}
         <div className="flex justify-center mb-6">
           <div className="relative">
-            <div className="w-24 h-24 rounded-full gradient-primary flex items-center justify-center">
-              <span className="text-4xl font-bold text-primary-foreground">
-                {name.charAt(0).toUpperCase() || 'U'}
-              </span>
-            </div>
-            <button className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-lg">
+            {profilePhoto ? (
+              <img 
+                src={profilePhoto} 
+                alt="Profile" 
+                className="w-24 h-24 rounded-full object-cover ring-4 ring-primary/20"
+              />
+            ) : (
+              <div className="w-24 h-24 rounded-full gradient-primary flex items-center justify-center">
+                <span className="text-4xl font-bold text-primary-foreground">
+                  {name.charAt(0).toUpperCase() || 'U'}
+                </span>
+              </div>
+            )}
+            <button 
+              type="button"
+              onClick={() => setShowPhotoDialog(true)}
+              className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-lg hover:bg-primary/90 transition-colors"
+            >
               <Camera className="w-4 h-4 text-primary-foreground" />
             </button>
           </div>
         </div>
+
+        {/* Hidden file input */}
+        <input
+          type="file"
+          ref={fileInputRef}
+          onChange={handlePhotoUpload}
+          accept="image/*"
+          className="hidden"
+        />
+
+        {/* Photo Upload Dialog */}
+        <Dialog open={showPhotoDialog} onOpenChange={setShowPhotoDialog}>
+          <DialogContent className="max-w-xs">
+            <DialogHeader>
+              <DialogTitle>Profile Photo</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full justify-start gap-3"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <ImageIcon className="w-5 h-5" />
+                Choose from gallery
+              </Button>
+              {profilePhoto && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full justify-start gap-3 text-destructive hover:text-destructive"
+                  onClick={handleRemovePhoto}
+                >
+                  <Camera className="w-5 h-5" />
+                  Remove photo
+                </Button>
+              )}
+              <p className="text-xs text-muted-foreground text-center">
+                Maximum file size: 5MB
+              </p>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         {/* Form */}
         <form onSubmit={handleSave} className="space-y-4">
