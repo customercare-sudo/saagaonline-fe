@@ -33,24 +33,28 @@ export default function CategoryProductsPage() {
 
   useEffect(() => {
     if (category) {
+      setSelectedSubcategory(null);
       loadSubcategories();
       loadProducts();
     }
   }, [category]);
 
   useEffect(() => {
-    if (category) {
+    if (category && selectedSubcategory !== null) {
       loadProducts();
     }
   }, [selectedSubcategory]);
 
   const loadSubcategories = async () => {
     try {
+      const decodedCat = category ? decodeURIComponent(category) : '';
+      console.log('Loading subcategories for:', decodedCat);
       const response = await fetch(
-        `${BASE_URL}/subcategories?category=${encodeURIComponent(category || '')}`
+        `${BASE_URL}/subcategories?category=${encodeURIComponent(decodedCat)}`
       );
       if (response.ok) {
         const data: SubcategoriesResponse = await response.json();
+        console.log('Subcategories response:', data);
         setSubcategories(data.subcategories || []);
       }
     } catch (error) {
@@ -61,16 +65,19 @@ export default function CategoryProductsPage() {
   const loadProducts = async () => {
     setIsLoadingProducts(true);
     try {
+      const decodedCat = category ? decodeURIComponent(category) : '';
       const params = new URLSearchParams();
-      params.set('category', category || '');
+      params.set('category', decodedCat);
       if (selectedSubcategory) {
         params.set('subCategory', selectedSubcategory);
       }
       params.set('limit', '50');
 
+      console.log('Loading products with params:', params.toString());
       const response = await fetch(`${BASE_URL}/products?${params.toString()}`);
       if (response.ok) {
         const data = await response.json();
+        console.log('Products response:', data);
         setProducts(data.products || []);
       }
     } catch (error) {

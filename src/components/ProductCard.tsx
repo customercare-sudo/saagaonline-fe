@@ -39,17 +39,15 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
       className="bg-card rounded-xl p-2 shadow-sm hover:shadow-md hover:shadow-primary/10 transition-all duration-300 cursor-pointer group border border-primary/10 hover:border-primary/25"
     >
       <div className="relative aspect-square rounded-lg overflow-hidden bg-gradient-to-br from-secondary/50 to-muted/30 mb-2">
-        {product.imageUrl ? (
-          <img
-            src={product.imageUrl}
-            alt={product.name}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
-            No Image
-          </div>
-        )}
+        <img
+          src={product.imageUrl || '/placeholder.svg'}
+          alt={product.name}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          onError={(e) => {
+            const target = e.target as HTMLImageElement;
+            target.src = '/placeholder.svg';
+          }}
+        />
         
         {/* Discount Badge */}
         {hasDiscount && discountPercent > 0 && (
