@@ -443,11 +443,8 @@ export default function HomePage() {
             >
               <CategoryCard
                 category={category}
-                isActive={selectedCategory === category.name}
-                onClick={() => {
-                  setSelectedCategory(category.name);
-                  setActiveQuickAction(null);
-                }}
+                isActive={false}
+                onClick={() => navigate(`/category/${encodeURIComponent(category.name)}`)}
               />
             </motion.div>
           ))}
