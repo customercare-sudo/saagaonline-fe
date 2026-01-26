@@ -157,7 +157,7 @@ export default function PaymentMethodsPage() {
               Add Payment Method
             </Button>
           </DialogTrigger>
-          <DialogContent className="mx-4 max-w-[calc(100vw-2rem)] sm:max-w-md">
+          <DialogContent>
             <DialogHeader>
               <DialogTitle>Add Payment Method</DialogTitle>
             </DialogHeader>

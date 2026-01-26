@@ -156,7 +156,7 @@ export default function EditProfilePage() {
 
         {/* Photo Upload Dialog */}
         <Dialog open={showPhotoDialog} onOpenChange={setShowPhotoDialog}>
-          <DialogContent className="max-w-xs">
+          <DialogContent>
             <DialogHeader>
               <DialogTitle>Profile Photo</DialogTitle>
             </DialogHeader>
