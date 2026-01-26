@@ -203,7 +203,7 @@ export default function CheckoutPage() {
   const grandTotal = total + deliveryFee;
 
   return (
-    <div className="min-h-screen bg-background pb-56">
+    <div className="min-h-screen bg-background pb-72">
       <PageHeader title="Checkout" showBack />
 
       {/* Progress Steps */}
