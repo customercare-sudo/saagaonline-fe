@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { Search as SearchIcon, X } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Search as SearchIcon, X, TrendingUp } from 'lucide-react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { ProductCard } from '@/components/ProductCard';
-import { ProductCardSkeleton, PageLoader } from '@/components/LoadingSpinner';
+import { ProductCardSkeleton } from '@/components/LoadingSpinner';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { productsApi, Product } from '@/lib/api';
@@ -14,8 +14,12 @@ export default function SearchPage() {
   const initialQuery = searchParams.get('q') || '';
   const [query, setQuery] = useState(initialQuery);
   const [products, setProducts] = useState<Product[]>([]);
+  const [suggestions, setSuggestions] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (initialQuery) {
@@ -23,11 +27,48 @@ export default function SearchPage() {
     }
   }, []);
 
+  // Handle click outside to close suggestions
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Autosuggest as user types
+  useEffect(() => {
+    if (query.trim().length < 1) {
+      setSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+
+    const debounce = setTimeout(async () => {
+      try {
+        const res = await productsApi.search(query.trim(), 8);
+        const productSuggestions = res.products || [];
+        setSuggestions(productSuggestions);
+        if (productSuggestions.length > 0 && !hasSearched) {
+          setShowSuggestions(true);
+        }
+      } catch (error) {
+        console.error('Autosuggest failed:', error);
+        setSuggestions([]);
+      }
+    }, 200);
+
+    return () => clearTimeout(debounce);
+  }, [query, hasSearched]);
+
   const handleSearch = async (searchQuery: string) => {
     if (!searchQuery.trim()) return;
 
     setIsLoading(true);
     setHasSearched(true);
+    setShowSuggestions(false);
     try {
       const res = await productsApi.search(searchQuery.trim(), 30);
       setProducts(res.products || []);
@@ -47,8 +88,16 @@ export default function SearchPage() {
   const clearSearch = () => {
     setQuery('');
     setProducts([]);
+    setSuggestions([]);
     setHasSearched(false);
+    setShowSuggestions(false);
     setSearchParams({});
+    inputRef.current?.focus();
+  };
+
+  const handleSuggestionClick = (product: Product) => {
+    setShowSuggestions(false);
+    navigate(`/product/${product.id}`);
   };
 
   return (
@@ -59,30 +108,85 @@ export default function SearchPage() {
         animate={{ opacity: 1, y: 0 }}
         className="sticky top-0 z-40 bg-background/95 backdrop-blur-xl px-4 py-4 safe-top"
       >
-        <form onSubmit={handleSubmit} className="relative flex gap-2">
-          <div className="relative flex-1">
-            <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-            <Input
-              placeholder="Search products..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="pl-12 pr-10 bg-secondary/50 border-0"
-              autoFocus
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={clearSearch}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+        <div ref={containerRef} className="relative">
+          <form onSubmit={handleSubmit} className="relative flex gap-2">
+            <div className="relative flex-1">
+              <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <Input
+                ref={inputRef}
+                placeholder="Search products..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onFocus={() => suggestions.length > 0 && !hasSearched && setShowSuggestions(true)}
+                className="pl-12 pr-10 bg-secondary/50 border-0"
+                autoFocus
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              )}
+            </div>
+            <Button type="submit" disabled={!query.trim()}>
+              Search
+            </Button>
+          </form>
+
+          {/* Autosuggest Dropdown */}
+          <AnimatePresence>
+            {showSuggestions && suggestions.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="absolute top-full left-0 right-0 mt-2 bg-card rounded-xl shadow-lg border border-border overflow-hidden z-50"
               >
-                <X className="w-5 h-5" />
-              </button>
+                <div className="p-2">
+                  <p className="text-xs text-muted-foreground px-2 py-1 flex items-center gap-1">
+                    <TrendingUp className="w-3 h-3" />
+                    Suggestions
+                  </p>
+                  {suggestions.map((product) => (
+                    <button
+                      key={product.id}
+                      onClick={() => handleSuggestionClick(product)}
+                      className="w-full flex items-center gap-3 p-2 hover:bg-secondary/50 rounded-lg transition-colors text-left"
+                    >
+                      <div className="w-10 h-10 rounded-lg bg-secondary overflow-hidden flex-shrink-0">
+                        {product.imageUrl ? (
+                          <img src={product.imageUrl} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">
+                            No img
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{product.name}</p>
+                        <p className="text-xs text-muted-foreground">${product.price.toFixed(2)}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+                <div className="border-t border-border p-2">
+                  <button
+                    onClick={() => {
+                      setShowSuggestions(false);
+                      handleSearch(query);
+                    }}
+                    className="w-full text-sm text-primary font-medium py-2 hover:bg-primary/10 rounded-lg transition-colors"
+                  >
+                    See all results for "{query}"
+                  </button>
+                </div>
+              </motion.div>
             )}
-          </div>
-          <Button type="submit" disabled={!query.trim()}>
-            Search
-          </Button>
-        </form>
+          </AnimatePresence>
+        </div>
       </motion.header>
 
       {/* Results */}

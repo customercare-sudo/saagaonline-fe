@@ -56,7 +56,6 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
             animate={{ scale: 1 }}
             className="absolute top-1 left-1 bg-gradient-to-r from-coral to-pink text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md shadow-sm flex items-center gap-0.5"
           >
-            <Percent className="w-2.5 h-2.5" />
             {discountPercent}% OFF
           </motion.div>
         )}

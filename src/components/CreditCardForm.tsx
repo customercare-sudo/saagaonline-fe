@@ -120,7 +120,7 @@ export function CreditCardForm({ onCardChange, isValid }: CreditCardFormProps) {
       </div>
 
       {/* Card Form */}
-      <div className="space-y-4 bg-card rounded-2xl p-4 shadow-card">
+      <div className="space-y-4 bg-card rounded-2xl p-4 shadow-card mx-auto w-full">
         <div className="space-y-2">
           <Label htmlFor="cardNumber">Card Number</Label>
           <Input
@@ -128,7 +128,7 @@ export function CreditCardForm({ onCardChange, isValid }: CreditCardFormProps) {
             placeholder="1234 5678 9012 3456"
             value={card.number}
             onChange={(e) => handleChange('number', e.target.value)}
-            className="font-mono"
+            className="font-mono w-full"
           />
         </div>
 

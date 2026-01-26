@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Star, Minus, Plus, Heart, Share2, ArrowLeft } from 'lucide-react';
+import { Star, Minus, Plus, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageLoader } from '@/components/LoadingSpinner';
 import { productsApi, Product } from '@/lib/api';
@@ -64,14 +64,6 @@ export default function ProductDetailPage() {
         <Button variant="secondary" size="icon" onClick={() => navigate(-1)}>
           <ArrowLeft className="w-5 h-5" />
         </Button>
-        <div className="flex gap-2">
-          <Button variant="secondary" size="icon">
-            <Heart className="w-5 h-5" />
-          </Button>
-          <Button variant="secondary" size="icon">
-            <Share2 className="w-5 h-5" />
-          </Button>
-        </div>
       </motion.header>
 
       {/* Product Image */}
