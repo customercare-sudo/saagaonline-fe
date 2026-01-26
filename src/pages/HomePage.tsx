@@ -415,7 +415,7 @@ export default function HomePage() {
           <h2 className="font-bold text-lg">Categories</h2>
           <motion.button 
             whileHover={{ x: 3 }}
-            onClick={() => navigate(selectedCategory ? `/category/${encodeURIComponent(selectedCategory)}` : '/search')}
+            onClick={() => navigate('/categories')}
             className="text-sm text-primary font-semibold flex items-center gap-1"
           >
             See all

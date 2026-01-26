@@ -504,7 +504,7 @@ export default function CheckoutPage() {
             </div>
 
             {/* Order Notes */}
-            <div className="space-y-2">
+            <div className="bg-card rounded-2xl p-4 shadow-card space-y-2">
               <Label htmlFor="notes">Delivery Notes (Optional)</Label>
               <Input
                 id="notes"

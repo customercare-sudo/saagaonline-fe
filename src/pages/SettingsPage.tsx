@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Bell, Moon, Globe, Shield, Smartphone, ChevronRight } from 'lucide-react';
+import { Bell, Moon, Globe, Shield, Smartphone } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -12,28 +12,24 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from 'sonner';
-
-interface SettingItem {
-  id: string;
-  icon: typeof Bell;
-  label: string;
-  description: string;
-  type: 'toggle' | 'select' | 'link';
-  value?: boolean;
-  options?: string[];
-  selectedOption?: string;
-}
+import { useTheme } from 'next-themes';
 
 export default function SettingsPage() {
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
   const [settings, setSettings] = useState({
     pushNotifications: true,
     emailNotifications: true,
     orderUpdates: true,
     promotions: false,
-    darkMode: false,
     language: 'English',
     twoFactor: false,
   });
+
+  // Wait for mount to avoid hydration mismatch
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleToggle = (key: keyof typeof settings) => {
     setSettings((prev) => ({
@@ -43,13 +39,20 @@ export default function SettingsPage() {
     toast.success('Setting updated');
   };
 
+  const handleDarkModeToggle = () => {
+    setTheme(theme === 'dark' ? 'light' : 'dark');
+    toast.success(`${theme === 'dark' ? 'Light' : 'Dark'} mode enabled`);
+  };
+
   const handleLanguageChange = (value: string) => {
     setSettings((prev) => ({
       ...prev,
       language: value,
     }));
-    toast.success('Language updated');
+    toast.success('Language preference saved');
   };
+
+  const isDarkMode = mounted && theme === 'dark';
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -162,8 +165,8 @@ export default function SettingsPage() {
                 </div>
               </div>
               <Switch
-                checked={settings.darkMode}
-                onCheckedChange={() => handleToggle('darkMode')}
+                checked={isDarkMode}
+                onCheckedChange={handleDarkModeToggle}
               />
             </div>
 
@@ -192,6 +195,9 @@ export default function SettingsPage() {
               </Select>
             </div>
           </div>
+          <p className="text-xs text-muted-foreground px-1 mt-2">
+            Note: Language preference is saved but full translation is coming soon.
+          </p>
         </motion.section>
 
         {/* Security */}
