@@ -1,16 +1,23 @@
 const BASE_URL = 'https://cfrgxy85j4.execute-api.ap-southeast-1.amazonaws.com/dev';
 
 class ApiClient {
+  private readonly apiKey = 'PS6yscP59p41QJb30ZYQGkIhAcVzgCwaSBgEqqne';
+
   private getAuthHeader(): HeadersInit {
     const token = localStorage.getItem('idToken');
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
-  async get<T>(endpoint: string, requiresAuth = false): Promise<T> {
-    const headers: HeadersInit = {
+  private getBaseHeaders(requiresAuth: boolean): HeadersInit {
+    return {
       'Content-Type': 'application/json',
+      'x-api-key': this.apiKey,
       ...(requiresAuth ? this.getAuthHeader() : {}),
     };
+  }
+
+  async get<T>(endpoint: string, requiresAuth = false): Promise<T> {
+    const headers = this.getBaseHeaders(requiresAuth);
 
     const response = await fetch(`${BASE_URL}${endpoint}`, { headers });
     if (!response.ok) {
