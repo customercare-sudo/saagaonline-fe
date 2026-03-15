@@ -22,6 +22,7 @@ interface SubcategoriesResponse {
   count: number;
 }
 
+const API_KEY = 'PS6yscP59p41QJb30ZYQGkIhAcVzgCwaSBgEqqne';
 const BASE_URL = 'https://cfrgxy85j4.execute-api.ap-southeast-1.amazonaws.com/dev';
 
 export default function CategoryProductsPage() {
