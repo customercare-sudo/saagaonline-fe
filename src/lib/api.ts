@@ -41,10 +41,7 @@ class ApiClient {
   }
 
   async put<T>(endpoint: string, data: unknown, requiresAuth = true): Promise<T> {
-    const headers: HeadersInit = {
-      'Content-Type': 'application/json',
-      ...(requiresAuth ? this.getAuthHeader() : {}),
-    };
+    const headers = this.getBaseHeaders(requiresAuth);
 
     const response = await fetch(`${BASE_URL}${endpoint}`, {
       method: 'PUT',
