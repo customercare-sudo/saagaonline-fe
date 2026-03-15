@@ -22,6 +22,7 @@ interface SubcategoriesResponse {
   count: number;
 }
 
+const API_KEY = 'PS6yscP59p41QJb30ZYQGkIhAcVzgCwaSBgEqqne';
 const BASE_URL = 'https://cfrgxy85j4.execute-api.ap-southeast-1.amazonaws.com/dev';
 
 export default function CategoryProductsPage() {
@@ -52,7 +53,8 @@ export default function CategoryProductsPage() {
       const decodedCat = category ? decodeURIComponent(category) : '';
       console.log('Loading subcategories for:', decodedCat);
       const response = await fetch(
-        `${BASE_URL}/subcategories?category=${encodeURIComponent(decodedCat)}`
+        `${BASE_URL}/subcategories?category=${encodeURIComponent(decodedCat)}`,
+        { headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY } }
       );
       if (response.ok) {
         const data: SubcategoriesResponse = await response.json();
@@ -76,7 +78,9 @@ export default function CategoryProductsPage() {
       params.set('limit', '50');
 
       console.log('Loading products with params:', params.toString());
-      const response = await fetch(`${BASE_URL}/products?${params.toString()}`);
+      const response = await fetch(`${BASE_URL}/products?${params.toString()}`, {
+        headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY }
+      });
       if (response.ok) {
         const data = await response.json();
         console.log('Products response:', data);
