@@ -53,7 +53,8 @@ export default function CategoryProductsPage() {
       const decodedCat = category ? decodeURIComponent(category) : '';
       console.log('Loading subcategories for:', decodedCat);
       const response = await fetch(
-        `${BASE_URL}/subcategories?category=${encodeURIComponent(decodedCat)}`
+        `${BASE_URL}/subcategories?category=${encodeURIComponent(decodedCat)}`,
+        { headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY } }
       );
       if (response.ok) {
         const data: SubcategoriesResponse = await response.json();
