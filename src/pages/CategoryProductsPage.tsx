@@ -78,7 +78,9 @@ export default function CategoryProductsPage() {
       params.set('limit', '50');
 
       console.log('Loading products with params:', params.toString());
-      const response = await fetch(`${BASE_URL}/products?${params.toString()}`);
+      const response = await fetch(`${BASE_URL}/products?${params.toString()}`, {
+        headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY }
+      });
       if (response.ok) {
         const data = await response.json();
         console.log('Products response:', data);
