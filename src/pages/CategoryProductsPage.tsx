@@ -39,6 +39,7 @@ export default function CategoryProductsPage() {
   useEffect(() => {
     if (category) {
       setSelectedSubcategory(null);
+      setLastKey(null);
       loadSubcategories();
       loadProducts();
     }
@@ -46,6 +47,7 @@ export default function CategoryProductsPage() {
 
   useEffect(() => {
     if (category && selectedSubcategory !== null) {
+      setLastKey(null);
       loadProducts();
     }
   }, [selectedSubcategory]);
