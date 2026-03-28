@@ -25,6 +25,7 @@ import SettingsPage from "./pages/SettingsPage";
 import EditProfilePage from "./pages/EditProfilePage";
 import CategoryProductsPage from "./pages/CategoryProductsPage";
 import CategoriesPage from "./pages/CategoriesPage";
+import UnsubscribePage from "./pages/UnsubscribePage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -58,6 +59,7 @@ const App = () => (
                   <Route path="/support" element={<SupportPage />} />
                   <Route path="/settings" element={<SettingsPage />} />
                   <Route path="/auth" element={<AuthPage />} />
+                  <Route path="/unsubscribe" element={<UnsubscribePage />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
                 <BottomNav />
