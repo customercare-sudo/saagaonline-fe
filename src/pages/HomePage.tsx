@@ -68,6 +68,7 @@ export default function HomePage() {
   const [orderWindowCloseDate, setOrderWindowCloseDate] = useState<string | null>(null);
   const [showLoadMore, setShowLoadMore] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [lastKey, setLastKey] = useState<string | null>(null);
 
   // Auto-rotate banners
   useEffect(() => {
