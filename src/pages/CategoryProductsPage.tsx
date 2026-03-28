@@ -33,6 +33,8 @@ export default function CategoryProductsPage() {
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingProducts, setIsLoadingProducts] = useState(false);
+  const [lastKey, setLastKey] = useState<string | null>(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   useEffect(() => {
     if (category) {
@@ -66,8 +68,12 @@ export default function CategoryProductsPage() {
     }
   };
 
-  const loadProducts = async () => {
-    setIsLoadingProducts(true);
+  const loadProducts = async (append = false) => {
+    if (append) {
+      setIsLoadingMore(true);
+    } else {
+      setIsLoadingProducts(true);
+    }
     try {
       const decodedCat = category ? decodeURIComponent(category) : '';
       const params = new URLSearchParams();
@@ -76,6 +82,9 @@ export default function CategoryProductsPage() {
         params.set('subCategory', selectedSubcategory);
       }
       params.set('limit', '50');
+      if (append && lastKey) {
+        params.set('lastKey', lastKey);
+      }
 
       console.log('Loading products with params:', params.toString());
       const response = await fetch(`${BASE_URL}/products?${params.toString()}`, {
@@ -84,13 +93,20 @@ export default function CategoryProductsPage() {
       if (response.ok) {
         const data = await response.json();
         console.log('Products response:', data);
-        setProducts(data.products || []);
+        const newProducts = data.products || [];
+        if (append) {
+          setProducts(prev => [...prev, ...newProducts]);
+        } else {
+          setProducts(newProducts);
+        }
+        setLastKey(data.lastKey ? data.lastKey : null);
       }
     } catch (error) {
       console.error('Failed to load products:', error);
     } finally {
       setIsLoading(false);
       setIsLoadingProducts(false);
+      setIsLoadingMore(false);
     }
   };
 
