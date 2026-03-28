@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import { supabase } from '@/integrations/supabase/client';
 import { MessageCircle, Phone, Mail, HelpCircle, Package, CreditCard, MapPin, User, Truck, XCircle } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -112,7 +113,6 @@ export default function SupportPage() {
       return;
     }
 
-    // Validate email format
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email.trim())) {
       toast.error('Please enter a valid email address');
@@ -120,21 +120,30 @@ export default function SupportPage() {
     }
 
     setIsSubmitting(true);
-    
-    // Open mailto link to send email to onlinesaaga@gmail.com
-    const subject = encodeURIComponent(`Support Request from ${name.trim()}`);
-    const body = encodeURIComponent(
-      `Name: ${name.trim()}\nEmail: ${email.trim()}\n\nMessage:\n${message.trim()}`
-    );
-    const mailtoLink = `mailto:customercare@saagaonline.com?subject=${subject}&body=${body}`;
-    
-    window.location.href = mailtoLink;
-    
-    setIsSubmitting(false);
-    toast.success('Opening your email client...');
-    setName('');
-    setEmail('');
-    setMessage('');
+
+    try {
+      const id = crypto.randomUUID();
+      const { error } = await supabase.functions.invoke('send-transactional-email', {
+        body: {
+          templateName: 'contact-form-confirmation',
+          recipientEmail: 'customercare@saagaonline.com',
+          idempotencyKey: `contact-${id}`,
+          templateData: { name: name.trim(), message: message.trim() },
+        },
+      });
+
+      if (error) throw error;
+
+      toast.success('Message sent successfully! We\'ll get back to you soon.');
+      setName('');
+      setEmail('');
+      setMessage('');
+    } catch (err) {
+      console.error('Failed to send message:', err);
+      toast.error('Failed to send message. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
