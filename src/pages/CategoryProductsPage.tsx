@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { ProductCard } from '@/components/ProductCard';
 import { ProductCardSkeleton } from '@/components/LoadingSpinner';
@@ -206,6 +206,24 @@ export default function CategoryProductsPage() {
                   />
                 ))}
               </motion.div>
+              {lastKey && (
+                <div className="mt-4 text-center">
+                  <button
+                    onClick={() => loadProducts(true)}
+                    disabled={isLoadingMore}
+                    className="px-6 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-medium disabled:opacity-50 flex items-center gap-2 mx-auto"
+                  >
+                    {isLoadingMore ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Loading...
+                      </>
+                    ) : (
+                      'Load More Products'
+                    )}
+                  </button>
+                </div>
+              )}
             </>
           ) : (
             <motion.div
