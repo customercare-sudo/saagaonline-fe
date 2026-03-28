@@ -126,7 +126,7 @@ export default function SupportPage() {
     const body = encodeURIComponent(
       `Name: ${name.trim()}\nEmail: ${email.trim()}\n\nMessage:\n${message.trim()}`
     );
-    const mailtoLink = `mailto:onlinesaaga@gmail.com?subject=${subject}&body=${body}`;
+    const mailtoLink = `mailto:customercare@saagaonline.com?subject=${subject}&body=${body}`;
     
     window.location.href = mailtoLink;
     
@@ -158,7 +158,7 @@ export default function SupportPage() {
             <span className="font-medium text-sm">Call Us</span>
           </a>
           <a
-            href="mailto:onlinesaaga@gmail.com"
+            href="mailto:customercare@saagaonline.com"
             className="bg-card rounded-2xl p-4 shadow-card flex flex-col items-center gap-2 hover:bg-secondary/50 transition-colors"
           >
             <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
