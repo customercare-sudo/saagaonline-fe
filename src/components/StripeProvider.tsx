@@ -2,8 +2,7 @@ import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import { ReactNode } from 'react';
 
-// Replace with your actual Stripe publishable key
-const STRIPE_PUBLISHABLE_KEY = 'pk_test_REPLACE_WITH_YOUR_KEY';
+const STRIPE_PUBLISHABLE_KEY = 'pk_live_51TF64Z0ly1TnVyUmL4MfCMlBEZSMc2E4dNxzIBMt5CQz1PO1nJBejOjyJ8aghPSDi7v4Z2X62JE7rWW76rgLE9yO00QZFwYNb5';
 
 const stripePromise = loadStripe(STRIPE_PUBLISHABLE_KEY);
 
