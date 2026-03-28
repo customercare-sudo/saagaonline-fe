@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { ProductCard } from '@/components/ProductCard';
 import { ProductCardSkeleton } from '@/components/LoadingSpinner';
@@ -33,10 +33,13 @@ export default function CategoryProductsPage() {
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingProducts, setIsLoadingProducts] = useState(false);
+  const [lastKey, setLastKey] = useState<string | null>(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   useEffect(() => {
     if (category) {
       setSelectedSubcategory(null);
+      setLastKey(null);
       loadSubcategories();
       loadProducts();
     }
@@ -44,6 +47,7 @@ export default function CategoryProductsPage() {
 
   useEffect(() => {
     if (category && selectedSubcategory !== null) {
+      setLastKey(null);
       loadProducts();
     }
   }, [selectedSubcategory]);
@@ -66,8 +70,12 @@ export default function CategoryProductsPage() {
     }
   };
 
-  const loadProducts = async () => {
-    setIsLoadingProducts(true);
+  const loadProducts = async (append = false) => {
+    if (append) {
+      setIsLoadingMore(true);
+    } else {
+      setIsLoadingProducts(true);
+    }
     try {
       const decodedCat = category ? decodeURIComponent(category) : '';
       const params = new URLSearchParams();
@@ -76,6 +84,9 @@ export default function CategoryProductsPage() {
         params.set('subCategory', selectedSubcategory);
       }
       params.set('limit', '50');
+      if (append && lastKey) {
+        params.set('lastKey', lastKey);
+      }
 
       console.log('Loading products with params:', params.toString());
       const response = await fetch(`${BASE_URL}/products?${params.toString()}`, {
@@ -84,13 +95,20 @@ export default function CategoryProductsPage() {
       if (response.ok) {
         const data = await response.json();
         console.log('Products response:', data);
-        setProducts(data.products || []);
+        const newProducts = data.products || [];
+        if (append) {
+          setProducts(prev => [...prev, ...newProducts]);
+        } else {
+          setProducts(newProducts);
+        }
+        setLastKey(data.lastKey ? data.lastKey : null);
       }
     } catch (error) {
       console.error('Failed to load products:', error);
     } finally {
       setIsLoading(false);
       setIsLoadingProducts(false);
+      setIsLoadingMore(false);
     }
   };
 
@@ -190,6 +208,24 @@ export default function CategoryProductsPage() {
                   />
                 ))}
               </motion.div>
+              {lastKey && (
+                <div className="mt-4 text-center">
+                  <button
+                    onClick={() => loadProducts(true)}
+                    disabled={isLoadingMore}
+                    className="px-6 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-medium disabled:opacity-50 flex items-center gap-2 mx-auto"
+                  >
+                    {isLoadingMore ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Loading...
+                      </>
+                    ) : (
+                      'Load More Products'
+                    )}
+                  </button>
+                </div>
+              )}
             </>
           ) : (
             <motion.div

@@ -72,12 +72,13 @@ export const api = new ApiClient();
 
 // Products API
 export const productsApi = {
-  getAll: (params?: { limit?: number; category?: string; featured?: boolean; sort?: string }) => {
+  getAll: (params?: { limit?: number; category?: string; featured?: boolean; sort?: string; lastKey?: string }) => {
     const searchParams = new URLSearchParams();
     if (params?.limit) searchParams.set('limit', params.limit.toString());
     if (params?.category) searchParams.set('category', params.category);
     if (params?.featured) searchParams.set('featured', 'true');
     if (params?.sort) searchParams.set('sort', params.sort);
+    if (params?.lastKey) searchParams.set('lastKey', params.lastKey);
     const query = searchParams.toString();
     return api.get<ProductsResponse>(`/products${query ? `?${query}` : ''}`, false);
   },
