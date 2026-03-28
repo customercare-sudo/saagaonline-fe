@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { CreditCardForm, CardDetails, validateCard } from '@/components/CreditCardForm';
+import { StripeProvider } from '@/components/StripeProvider';
+import { StripeCardForm } from '@/components/StripeCardForm';
 import { addressesApi, ordersApi, paymentApi, shippingDatesApi, couponsApi, Address, CouponValidationResponse } from '@/lib/api';
 import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -30,19 +31,18 @@ export default function CheckoutPage() {
   const [orderNotes, setOrderNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
   const [nextShippingDate, setNextShippingDate] = useState<string | null>(null);
-  const [cardDetails, setCardDetails] = useState<CardDetails>({ number: '', expiry: '', cvc: '', name: '' });
-  const [isCardValid, setIsCardValid] = useState(false);
-  
+
+  // Stripe state
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [paymentIntentId, setPaymentIntentId] = useState<string | null>(null);
+  const [isStripeProcessing, setIsStripeProcessing] = useState(false);
+  const [isCreatingIntent, setIsCreatingIntent] = useState(false);
+
   // Coupon state
   const [couponCode, setCouponCode] = useState('');
   const [isValidatingCoupon, setIsValidatingCoupon] = useState(false);
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResponse | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
-
-  const handleCardChange = (card: CardDetails) => {
-    setCardDetails(card);
-    setIsCardValid(validateCard(card));
-  };
 
   const handleApplyCoupon = async () => {
     if (!couponCode.trim()) {
@@ -58,6 +58,9 @@ export default function CheckoutPage() {
       if (result.valid) {
         setAppliedCoupon(result);
         toast.success(`Coupon applied! You save $${result.discount?.discountAmount.toFixed(2)}`);
+        // Reset client secret so a new payment intent is created with updated amount
+        setClientSecret(null);
+        setPaymentIntentId(null);
       } else {
         setCouponError(result.error || 'Invalid coupon code');
         setAppliedCoupon(null);
@@ -75,7 +78,36 @@ export default function CheckoutPage() {
     setAppliedCoupon(null);
     setCouponCode('');
     setCouponError(null);
+    // Reset client secret so a new payment intent is created with original amount
+    setClientSecret(null);
+    setPaymentIntentId(null);
   };
+
+  // Create Stripe Payment Intent when user selects card payment
+  const createPaymentIntent = async () => {
+    if (clientSecret) return; // Already created
+
+    setIsCreatingIntent(true);
+    try {
+      const discountAmount = appliedCoupon?.discount?.discountAmount || 0;
+      const finalTotal = total - discountAmount;
+      const result = await paymentApi.createIntent(finalTotal);
+      setClientSecret(result.clientSecret);
+      setPaymentIntentId(result.paymentIntentId);
+    } catch (error) {
+      console.error('Failed to create payment intent:', error);
+      toast.error('Failed to initialize payment. Please try again.');
+    } finally {
+      setIsCreatingIntent(false);
+    }
+  };
+
+  // Create payment intent when stripe is selected and moving to review
+  useEffect(() => {
+    if (paymentMethod === 'stripe' && step === 'payment' && !clientSecret) {
+      createPaymentIntent();
+    }
+  }, [paymentMethod, step]);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -127,35 +159,12 @@ export default function CheckoutPage() {
     }
   };
 
-  const handlePlaceOrder = async () => {
-    if (!selectedAddress) {
-      toast.error('Please select a delivery address');
-      return;
-    }
-
-    if (paymentMethod === 'stripe' && !isCardValid) {
-      toast.error('Please enter valid card details');
-      return;
-    }
-
-    setIsPlacingOrder(true);
+  const handleStripePaymentSuccess = async (stripePaymentIntentId: string) => {
+    // Payment succeeded via Stripe Elements — now create the order
     try {
-      let paymentIntentId: string | undefined;
-
-      // Only create payment intent for Stripe payments
-      if (paymentMethod === 'stripe') {
-        const paymentIntent = await paymentApi.createIntent(total);
-        paymentIntentId = paymentIntent.paymentIntentId;
-        
-        // Confirm the payment
-        await paymentApi.confirm(paymentIntentId);
-      }
-
-      // Calculate final total with discount
       const discountAmount = appliedCoupon?.discount?.discountAmount || 0;
       const finalTotal = total - discountAmount;
 
-      // Create order
       const orderData = {
         items: items.map((item) => ({
           productId: item.productId,
@@ -166,15 +175,15 @@ export default function CheckoutPage() {
           subtotal: item.subtotal || (item.product?.price || 0) * item.quantity,
         })),
         shippingAddress: {
-          fullName: selectedAddress.fullName,
-          addressLine1: selectedAddress.addressLine1,
-          addressLine2: selectedAddress.addressLine2,
-          city: selectedAddress.city,
-          postalCode: selectedAddress.postalCode,
-          phone: selectedAddress.phone,
+          fullName: selectedAddress!.fullName,
+          addressLine1: selectedAddress!.addressLine1,
+          addressLine2: selectedAddress!.addressLine2,
+          city: selectedAddress!.city,
+          postalCode: selectedAddress!.postalCode,
+          phone: selectedAddress!.phone,
         },
-        paymentMethod: paymentMethod === 'cod' ? 'cash_on_delivery' : 'stripe',
-        paymentIntentId,
+        paymentMethod: 'stripe',
+        paymentIntentId: stripePaymentIntentId,
         totalAmount: finalTotal,
         subtotal: total,
         couponId: appliedCoupon?.coupon?.couponId,
@@ -185,18 +194,73 @@ export default function CheckoutPage() {
       };
 
       const orderRes = await ordersApi.create(orderData);
-
-      // Clear cart
       await clearCart();
-
       toast.success('Order placed successfully!');
       navigate(`/orders/${orderRes.order.orderId}`);
     } catch (error) {
-      console.error('Order failed:', error);
-      toast.error('Failed to place order. Please try again.');
+      console.error('Order creation failed:', error);
+      toast.error('Payment succeeded but order creation failed. Contact support.');
     } finally {
-      setIsPlacingOrder(false);
+      setIsStripeProcessing(false);
     }
+  };
+
+  const handleStripePaymentError = (error: string) => {
+    toast.error(error);
+  };
+
+  const handlePlaceOrder = async () => {
+    if (!selectedAddress) {
+      toast.error('Please select a delivery address');
+      return;
+    }
+
+    // For COD, place order directly
+    if (paymentMethod === 'cod') {
+      setIsPlacingOrder(true);
+      try {
+        const discountAmount = appliedCoupon?.discount?.discountAmount || 0;
+        const finalTotal = total - discountAmount;
+
+        const orderData = {
+          items: items.map((item) => ({
+            productId: item.productId,
+            name: item.product?.name || '',
+            price: item.product?.price || 0,
+            imageUrl: item.product?.imageUrl || '',
+            quantity: item.quantity,
+            subtotal: item.subtotal || (item.product?.price || 0) * item.quantity,
+          })),
+          shippingAddress: {
+            fullName: selectedAddress.fullName,
+            addressLine1: selectedAddress.addressLine1,
+            addressLine2: selectedAddress.addressLine2,
+            city: selectedAddress.city,
+            postalCode: selectedAddress.postalCode,
+            phone: selectedAddress.phone,
+          },
+          paymentMethod: 'cash_on_delivery',
+          totalAmount: finalTotal,
+          subtotal: total,
+          couponId: appliedCoupon?.coupon?.couponId,
+          couponCode: appliedCoupon?.coupon?.code,
+          discountAmount: discountAmount,
+          notes: orderNotes,
+          scheduledDeliveryDate: nextShippingDate,
+        };
+
+        const orderRes = await ordersApi.create(orderData);
+        await clearCart();
+        toast.success('Order placed successfully!');
+        navigate(`/orders/${orderRes.order.orderId}`);
+      } catch (error) {
+        console.error('Order failed:', error);
+        toast.error('Failed to place order. Please try again.');
+      } finally {
+        setIsPlacingOrder(false);
+      }
+    }
+    // For stripe, the StripeCardForm handles payment confirmation
   };
 
   const deliveryFee = 0;
@@ -318,7 +382,7 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              {/* Credit/Debit Card */}
+              {/* Credit/Debit Card via Stripe */}
               <div 
                 className={`bg-card rounded-2xl p-4 shadow-card border-2 transition-all cursor-pointer ${
                   paymentMethod === 'stripe' ? 'border-primary' : 'border-transparent'
@@ -339,25 +403,48 @@ export default function CheckoutPage() {
               </div>
             </RadioGroup>
 
-            {/* Credit Card Form */}
+            {/* Stripe Elements Card Form */}
             {paymentMethod === 'stripe' && (
-              <CreditCardForm onCardChange={handleCardChange} isValid={isCardValid} />
+              <>
+                {isCreatingIntent ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="w-6 h-6 animate-spin text-primary mr-2" />
+                    <span className="text-muted-foreground">Initializing secure payment...</span>
+                  </div>
+                ) : clientSecret ? (
+                  <StripeProvider clientSecret={clientSecret}>
+                    <StripeCardForm
+                      onPaymentSuccess={handleStripePaymentSuccess}
+                      onPaymentError={handleStripePaymentError}
+                      isProcessing={isStripeProcessing}
+                      setIsProcessing={setIsStripeProcessing}
+                    />
+                  </StripeProvider>
+                ) : (
+                  <div className="text-center py-4 text-muted-foreground">
+                    <p>Failed to initialize payment. Please try again.</p>
+                    <Button variant="outline" className="mt-2" onClick={createPaymentIntent}>
+                      Retry
+                    </Button>
+                  </div>
+                )}
+              </>
             )}
 
-            <p className="text-xs text-muted-foreground text-center">
-              {paymentMethod === 'cod' 
-                ? 'Please have exact change ready for the delivery person.'
-                : 'Your payment will be processed securely.'}
-            </p>
-
-            <Button 
-              size="lg" 
-              className="w-full" 
-              onClick={() => setStep('review')}
-              disabled={paymentMethod === 'stripe' && !isCardValid}
-            >
-              Review Order
-            </Button>
+            {paymentMethod === 'cod' && (
+              <>
+                <p className="text-xs text-muted-foreground text-center">
+                  Please have exact change ready for the delivery person.
+                </p>
+                <Button 
+                  size="lg" 
+                  className="w-full" 
+                  onClick={() => setStep('review')}
+                >
+                  Review Order
+                </Button>
+              </>
+            )}
           </motion.div>
         )}
 
@@ -418,7 +505,7 @@ export default function CheckoutPage() {
                 ) : (
                   <>
                     <CreditCard className="w-5 h-5 text-primary" />
-                    <span className="font-medium">Credit/Debit Card</span>
+                    <span className="font-medium">Credit/Debit Card (Stripe)</span>
                   </>
                 )}
               </div>
@@ -517,7 +604,7 @@ export default function CheckoutPage() {
         )}
       </div>
 
-      {/* Bottom Summary */}
+      {/* Bottom Summary — only for COD on review step */}
       {step === 'review' && (
         <motion.div
           initial={{ opacity: 0, y: 50 }}
@@ -545,15 +632,22 @@ export default function CheckoutPage() {
                 <span>${(appliedCoupon?.discount?.finalTotal ?? grandTotal).toFixed(2)}</span>
               </div>
             </div>
-            <Button
-              variant="cart"
-              size="xl"
-              className="w-full"
-              onClick={handlePlaceOrder}
-              disabled={isPlacingOrder}
-            >
-              {isPlacingOrder ? 'Placing Order...' : `Place Order • $${(appliedCoupon?.discount?.finalTotal ?? grandTotal).toFixed(2)}`}
-            </Button>
+            {paymentMethod === 'cod' && (
+              <Button
+                variant="cart"
+                size="xl"
+                className="w-full"
+                onClick={handlePlaceOrder}
+                disabled={isPlacingOrder}
+              >
+                {isPlacingOrder ? 'Placing Order...' : `Place Order • $${(appliedCoupon?.discount?.finalTotal ?? grandTotal).toFixed(2)}`}
+              </Button>
+            )}
+            {paymentMethod === 'stripe' && (
+              <p className="text-xs text-center text-muted-foreground">
+                Payment was completed securely via Stripe in the previous step.
+              </p>
+            )}
           </div>
         </motion.div>
       )}
