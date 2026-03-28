@@ -150,9 +150,16 @@ export default function HomePage() {
   const loadMoreProducts = async () => {
     setIsLoadingMore(true);
     try {
-      const res = await productsApi.getAll({ limit: 100 });
-      setDisplayedProducts(filterInStockProducts(res.products || []));
-      setShowLoadMore(false);
+      const res = await productsApi.getAll({ limit: 100, lastKey: lastKey || undefined });
+      const newProducts = filterInStockProducts(res.products || []);
+      setDisplayedProducts(prev => [...prev, ...newProducts]);
+      if (res.lastKey) {
+        setLastKey(res.lastKey);
+        setShowLoadMore(true);
+      } else {
+        setLastKey(null);
+        setShowLoadMore(false);
+      }
     } catch (error) {
       console.error('Failed to load more products:', error);
     } finally {
