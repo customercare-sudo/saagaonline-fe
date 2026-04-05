@@ -73,7 +73,7 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
 
       <div className="space-y-1">
         <p className="text-[10px] text-muted-foreground font-medium truncate">{product.brand}</p>
-        <h3 className="font-semibold text-xs leading-tight line-clamp-2 min-h-[2rem]">
+        <h3 className="font-semibold text-xs leading-tight line-clamp-3 min-h-[2.5rem]">
           {product.name}
         </h3>
         
