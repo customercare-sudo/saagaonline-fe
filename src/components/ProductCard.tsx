@@ -42,7 +42,7 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
         <img
           src={product.imageUrl || '/placeholder.svg'}
           alt={product.name}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 p-1"
           onError={(e) => {
             const target = e.target as HTMLImageElement;
             target.src = '/placeholder.svg';
@@ -73,7 +73,7 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
 
       <div className="space-y-1">
         <p className="text-[10px] text-muted-foreground font-medium truncate">{product.brand}</p>
-        <h3 className="font-semibold text-xs leading-tight line-clamp-2 min-h-[2rem]">
+        <h3 className="font-semibold text-xs leading-tight line-clamp-3 min-h-[2.5rem]">
           {product.name}
         </h3>
         
