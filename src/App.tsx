@@ -64,6 +64,7 @@ const App = () => (
             <Toaster />
             <Sonner position="top-center" />
             <BrowserRouter>
+              <BackButtonHandler />
               <div className="max-w-lg mx-auto min-h-screen bg-background relative">
                 <Routes>
                   <Route path="/" element={<HomePage />} />
