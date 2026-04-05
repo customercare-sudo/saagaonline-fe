@@ -111,6 +111,9 @@ export default function HomePage() {
       const trending = filterInStockProducts(trendingRes.products || []);
       setTrendingProducts(trending);
       setDisplayedProducts(trending);
+      // Store the lastKey from the initial trending load for pagination
+      setLastKey(trendingRes.lastKey || null);
+      setShowLoadMore(!!trendingRes.lastKey);
     } catch (error) {
       console.error('Failed to load data:', error);
     } finally {
