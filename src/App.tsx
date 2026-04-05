@@ -1,12 +1,14 @@
+import { useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { CartProvider } from "@/contexts/CartContext";
 import { BottomNav } from "@/components/BottomNav";
+import { App as CapacitorApp } from "@capacitor/app";
 import HomePage from "./pages/HomePage";
 import SearchPage from "./pages/SearchPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
@@ -30,6 +32,29 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
+function BackButtonHandler() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const handler = CapacitorApp.addListener("backButton", ({ canGoBack }) => {
+      if (location.pathname === "/") {
+        CapacitorApp.exitApp();
+      } else if (canGoBack) {
+        navigate(-1);
+      } else {
+        navigate("/");
+      }
+    });
+
+    return () => {
+      handler.then((h) => h.remove());
+    };
+  }, [navigate, location.pathname]);
+
+  return null;
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
@@ -39,6 +64,7 @@ const App = () => (
             <Toaster />
             <Sonner position="top-center" />
             <BrowserRouter>
+              <BackButtonHandler />
               <div className="max-w-lg mx-auto min-h-screen bg-background relative">
                 <Routes>
                   <Route path="/" element={<HomePage />} />
