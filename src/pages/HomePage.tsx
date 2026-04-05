@@ -155,7 +155,11 @@ export default function HomePage() {
     try {
       const res = await productsApi.getAll({ limit: 100, lastKey: lastKey || undefined });
       const newProducts = filterInStockProducts(res.products || []);
-      setDisplayedProducts(prev => [...prev, ...newProducts]);
+      setDisplayedProducts(prev => {
+        const existingIds = new Set(prev.map(p => p.id));
+        const uniqueNew = newProducts.filter(p => !existingIds.has(p.id));
+        return [...prev, ...uniqueNew];
+      });
       if (res.lastKey) {
         setLastKey(res.lastKey);
         setShowLoadMore(true);

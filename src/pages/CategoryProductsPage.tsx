@@ -97,7 +97,11 @@ export default function CategoryProductsPage() {
         console.log('Products response:', data);
         const newProducts = data.products || [];
         if (append) {
-          setProducts(prev => [...prev, ...newProducts]);
+          setProducts(prev => {
+            const existingIds = new Set(prev.map(p => p.id));
+            const uniqueNew = newProducts.filter((p: Product) => !existingIds.has(p.id));
+            return [...prev, ...uniqueNew];
+          });
         } else {
           setProducts(newProducts);
         }
