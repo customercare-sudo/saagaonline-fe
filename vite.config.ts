@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => ({
     mode === "development" && componentTagger(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "logo.jpg", "saagaonline-logo.png"],
+      includeAssets: ["favicon.ico", "icon-192.png", "icon-512.png", "icon-180.png"],
       manifest: {
         name: "Saaga Online",
         short_name: "Saaga",
@@ -27,16 +27,16 @@ export default defineConfig(({ mode }) => ({
         orientation: "portrait",
         icons: [
           {
-            src: "saagaonline-logo.png",
+            src: "icon-192.png",
             sizes: "192x192",
             type: "image/png",
             purpose: "any",
           },
           {
-            src: "saagaonline-logo.png",
+            src: "icon-512.png",
             sizes: "512x512",
             type: "image/png",
-            purpose: "any maskable",
+            purpose: "any",
           },
         ],
       },
