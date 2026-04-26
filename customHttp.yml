@@ -1,0 +1,13 @@
+customHeaders:
+  - pattern: '*.webmanifest'
+    headers:
+      - key: 'Content-Type'
+        value: 'application/manifest+json'
+  - pattern: '/sw.js'
+    headers:
+      - key: 'Cache-Control'
+        value: 'no-cache'
+  - pattern: '/registerSW.js'
+    headers:
+      - key: 'Cache-Control'
+        value: 'no-cache'
