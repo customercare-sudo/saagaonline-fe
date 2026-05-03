@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronRight, Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { ProductCard } from '@/components/ProductCard';
@@ -28,49 +28,41 @@ const BASE_URL = 'https://cfrgxy85j4.execute-api.ap-southeast-1.amazonaws.com/de
 export default function CategoryProductsPage() {
   const { category } = useParams<{ category: string }>();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Subcategory lives in the URL so back-navigation restores it
+  const selectedSubcategory = searchParams.get('sub');
+
   const [products, setProducts] = useState<Product[]>([]);
   const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
-  const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingProducts, setIsLoadingProducts] = useState(false);
   const [lastKey, setLastKey] = useState<string | null>(null);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
-  useEffect(() => {
-    if (category) {
-      setSelectedSubcategory(null);
-      setLastKey(null);
-      loadSubcategories();
-      loadProducts();
-    }
-  }, [category]);
+  // Ref keeps lastKey accessible inside the Load More call without adding it
+  // to useCallback deps (which would recreate loadProducts on every page load
+  // and re-trigger the products effect).
+  const lastKeyRef = useRef<string | null>(null);
+  lastKeyRef.current = lastKey;
 
-  useEffect(() => {
-    if (category && selectedSubcategory !== null) {
-      setLastKey(null);
-      loadProducts();
-    }
-  }, [selectedSubcategory]);
-
-  const loadSubcategories = async () => {
+  const loadSubcategories = useCallback(async () => {
     try {
       const decodedCat = category ? decodeURIComponent(category) : '';
-      console.log('Loading subcategories for:', decodedCat);
       const response = await fetch(
         `${BASE_URL}/subcategories?category=${encodeURIComponent(decodedCat)}`,
         { headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY } }
       );
       if (response.ok) {
         const data: SubcategoriesResponse = await response.json();
-        console.log('Subcategories response:', data);
         setSubcategories(data.subcategories || []);
       }
     } catch (error) {
       console.error('Failed to load subcategories:', error);
     }
-  };
+  }, [category]);
 
-  const loadProducts = async (append = false) => {
+  const loadProducts = useCallback(async (append = false) => {
     if (append) {
       setIsLoadingMore(true);
     } else {
@@ -84,8 +76,8 @@ export default function CategoryProductsPage() {
         params.set('subCategory', selectedSubcategory);
       }
       params.set('limit', '50');
-      if (append && lastKey) {
-        params.set('lastKey', lastKey);
+      if (append && lastKeyRef.current) {
+        params.set('lastKey', lastKeyRef.current);
       }
 
       console.log('Loading products with params:', params.toString());
@@ -114,6 +106,38 @@ export default function CategoryProductsPage() {
       setIsLoadingProducts(false);
       setIsLoadingMore(false);
     }
+  }, [category, selectedSubcategory]);
+
+  // Reload subcategories only when the category changes
+  useEffect(() => {
+    if (category) {
+      loadSubcategories();
+    }
+  }, [category, loadSubcategories]);
+
+  // Reload products when category or subcategory changes.
+  // loadProducts is in useCallback([category, selectedSubcategory]) so it
+  // recreates whenever either changes, making this effect re-run at the right time.
+  useEffect(() => {
+    if (category) {
+      setLastKey(null);
+      loadProducts();
+    }
+  }, [category, selectedSubcategory, loadProducts]);
+
+  const handleSubcategorySelect = (name: string | null) => {
+    setSearchParams(
+      prev => {
+        const next = new URLSearchParams(prev);
+        if (name === null) {
+          next.delete('sub');
+        } else {
+          next.set('sub', name);
+        }
+        return next;
+      },
+      { replace: true }
+    );
   };
 
   const decodedCategory = category ? decodeURIComponent(category) : '';
@@ -133,7 +157,7 @@ export default function CategoryProductsPage() {
             <div className="sticky top-16 py-2">
               {/* All option */}
               <button
-                onClick={() => setSelectedSubcategory(null)}
+                onClick={() => handleSubcategorySelect(null)}
                 className={cn(
                   'w-full text-left px-3 py-3 text-sm transition-all border-l-3',
                   !selectedSubcategory
@@ -153,7 +177,7 @@ export default function CategoryProductsPage() {
               {subcategories.map((sub) => (
                 <button
                   key={sub.id}
-                  onClick={() => setSelectedSubcategory(sub.name)}
+                  onClick={() => handleSubcategorySelect(sub.name)}
                   className={cn(
                     'w-full text-left px-3 py-3 text-sm transition-all border-l-3',
                     selectedSubcategory === sub.name
