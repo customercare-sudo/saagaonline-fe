@@ -40,9 +40,9 @@ export default function CategoryProductsPage() {
   const [lastKey, setLastKey] = useState<string | null>(null);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
-  // Ref keeps lastKey accessible inside the Load More call without adding it
-  // to useCallback deps (which would recreate loadProducts on every page load
-  // and re-trigger the products effect).
+  // Ref keeps lastKey readable inside loadMore without adding it to
+  // useCallback deps (which would recreate loadProducts on every page
+  // load and re-trigger the products effect).
   const lastKeyRef = useRef<string | null>(null);
   lastKeyRef.current = lastKey;
 
@@ -75,29 +75,26 @@ export default function CategoryProductsPage() {
       if (selectedSubcategory) {
         params.set('subCategory', selectedSubcategory);
       }
-      params.set('limit', '50');
+      params.set('limit', selectedSubcategory ? '20' : '50');
       if (append && lastKeyRef.current) {
         params.set('lastKey', lastKeyRef.current);
       }
 
-      console.log('Loading products with params:', params.toString());
       const response = await fetch(`${BASE_URL}/products?${params.toString()}`, {
         headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY }
       });
       if (response.ok) {
         const data = await response.json();
-        console.log('Products response:', data);
-        const newProducts = data.products || [];
+        const newProducts: Product[] = data.products || [];
         if (append) {
           setProducts(prev => {
             const existingIds = new Set(prev.map(p => p.id));
-            const uniqueNew = newProducts.filter((p: Product) => !existingIds.has(p.id));
-            return [...prev, ...uniqueNew];
+            return [...prev, ...newProducts.filter(p => !existingIds.has(p.id))];
           });
         } else {
           setProducts(newProducts);
         }
-        setLastKey(data.lastKey ? data.lastKey : null);
+        setLastKey(data.lastKey || null);
       }
     } catch (error) {
       console.error('Failed to load products:', error);
@@ -115,9 +112,7 @@ export default function CategoryProductsPage() {
     }
   }, [category, loadSubcategories]);
 
-  // Reload products when category or subcategory changes.
-  // loadProducts is in useCallback([category, selectedSubcategory]) so it
-  // recreates whenever either changes, making this effect re-run at the right time.
+  // Reload products when category or subcategory changes
   useEffect(() => {
     if (category) {
       setLastKey(null);

@@ -33,23 +33,35 @@ const staticBanners = [
   {
     title: 'Madurai Ghee',
     subtitle: 'Freshly made by local farmers of Madurai',
-    color: 'from-amber-900 via-amber-800 to-yellow-900',
-    textColor: 'text-amber-50',
+    tag: 'Farm Fresh',
+    color: 'from-amber-800 via-amber-700 to-yellow-700',
+    accentColor: 'bg-yellow-400/20',
+    ringColor: 'ring-yellow-300/30',
+    dotColor: 'bg-yellow-300',
     icon: '🧈',
+    decorIcon: '🌾',
   },
   {
     title: 'Kumbakonam Coffee',
     subtitle: 'Fresh ground coffee delivered at your doorstep',
-    color: 'from-stone-900 via-amber-950 to-stone-900',
-    textColor: 'text-amber-50',
+    tag: 'Freshly Ground',
+    color: 'from-stone-800 via-amber-900 to-stone-800',
+    accentColor: 'bg-amber-300/20',
+    ringColor: 'ring-amber-300/30',
+    dotColor: 'bg-amber-300',
     icon: '☕',
+    decorIcon: '🫘',
   },
   {
     title: 'Products from India',
-    subtitle: 'Buy at MRP price in India, delivered to your doorstep',
-    color: 'from-emerald-900 via-slate-900 to-orange-900',
-    textColor: 'text-white',
+    subtitle: 'Buy at MRP price, delivered to your doorstep',
+    tag: 'Authentic',
+    color: 'from-green-800 via-slate-800 to-orange-800',
+    accentColor: 'bg-white/10',
+    ringColor: 'ring-white/20',
+    dotColor: 'bg-orange-300',
     icon: '🇮🇳',
+    decorIcon: '✨',
   },
 ];
 
@@ -319,64 +331,110 @@ export default function HomePage() {
         animate={{ opacity: 1, scale: 1 }}
         className="px-4 mt-4"
       >
-        <div className="relative overflow-hidden rounded-2xl">
+        <div className="relative overflow-hidden rounded-2xl shadow-lg">
           <AnimatePresence mode="wait">
-            <motion.div
-              key={currentBanner}
-              initial={{ opacity: 0, x: 100 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -100 }}
-              transition={{ duration: 0.5, ease: 'easeInOut' }}
-              className={`relative p-5 bg-gradient-to-r ${staticBanners[currentBanner]?.color || 'from-primary to-primary/80'} cursor-pointer`}
-              onClick={() => setCurrentBanner((prev) => (prev + 1) % staticBanners.length)}
-            >
-              <div className="relative z-10 flex items-center justify-between">
-                <div className="flex-1">
-                  <motion.p 
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.2 }}
-                    className={`${staticBanners[currentBanner]?.textColor || 'text-white'} opacity-90 text-xs font-medium flex items-center gap-1`}
-                  >
-                    <Sparkles className="w-3 h-3" />
-                    Featured
-                  </motion.p>
-                  <motion.h2 
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.3 }}
-                    className={`text-xl font-bold ${staticBanners[currentBanner]?.textColor || 'text-white'} drop-shadow-md`}
-                  >
-                    {staticBanners[currentBanner]?.title}
-                  </motion.h2>
-                  <motion.p 
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.4 }}
-                    className={`${staticBanners[currentBanner]?.textColor || 'text-white'} opacity-90 text-sm mt-1`}
-                  >
-                    {staticBanners[currentBanner]?.subtitle}
-                  </motion.p>
-                </div>
+            {(() => {
+              const banner = staticBanners[currentBanner];
+              if (!banner) return null;
+              return (
                 <motion.div
-                  animate={{ y: [-5, 5, -5] }}
-                  transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                  className="text-5xl"
+                  key={currentBanner}
+                  initial={{ opacity: 0, x: 60 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -60 }}
+                  transition={{ duration: 0.4, ease: 'easeInOut' }}
+                  className={`relative bg-gradient-to-br ${banner.color} cursor-pointer select-none`}
+                  style={{ minHeight: '140px' }}
+                  onClick={() => setCurrentBanner((prev) => (prev + 1) % staticBanners.length)}
                 >
-                  {staticBanners[currentBanner]?.icon}
+                  {/* Decorative background circles */}
+                  <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                    <div className="absolute -top-10 -right-10 w-48 h-48 rounded-full bg-white/5" />
+                    <div className="absolute -bottom-8 -left-8 w-36 h-36 rounded-full bg-white/5" />
+                    <div className="absolute top-1/2 right-1/3 w-20 h-20 rounded-full bg-white/5 -translate-y-1/2" />
+                  </div>
+
+                  <div className="relative z-10 flex items-stretch p-5 gap-4">
+                    {/* Left: text content */}
+                    <div className="flex-1 flex flex-col justify-between min-w-0">
+                      <div>
+                        <motion.span
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.1 }}
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-white/70 mb-1.5"
+                        >
+                          <Sparkles className="w-2.5 h-2.5" />
+                          {banner.tag}
+                        </motion.span>
+                        <motion.h2
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.2 }}
+                          className="text-[22px] font-extrabold text-white leading-tight tracking-tight drop-shadow-sm"
+                        >
+                          {banner.title}
+                        </motion.h2>
+                        <motion.p
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.3 }}
+                          className="text-white/80 text-xs leading-snug mt-1.5 max-w-[180px]"
+                        >
+                          {banner.subtitle}
+                        </motion.p>
+                      </div>
+                      <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ delay: 0.4 }}
+                        className="flex items-center gap-1 mt-3 text-white/90 text-xs font-semibold"
+                      >
+                        Shop Now
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </motion.div>
+                    </div>
+
+                    {/* Right: image card */}
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: 0.15, type: 'spring', stiffness: 300 }}
+                      className="flex-shrink-0 self-center"
+                    >
+                      <div className={`relative w-[104px] h-[104px] rounded-2xl ${banner.accentColor} ring-2 ${banner.ringColor} backdrop-blur-sm flex flex-col items-center justify-center gap-1 overflow-hidden`}>
+                        {/* Inner glow */}
+                        <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent rounded-2xl" />
+                        <motion.span
+                          animate={{ y: [-3, 3, -3] }}
+                          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+                          className="text-5xl relative z-10 drop-shadow-lg"
+                        >
+                          {banner.icon}
+                        </motion.span>
+                        <span className="text-base relative z-10 opacity-70">{banner.decorIcon}</span>
+                        {/* Corner dot accent */}
+                        <span className={`absolute top-2 right-2 w-2 h-2 rounded-full ${banner.dotColor} opacity-80`} />
+                        <span className={`absolute bottom-2 left-2 w-1.5 h-1.5 rounded-full ${banner.dotColor} opacity-50`} />
+                      </div>
+                    </motion.div>
+                  </div>
+
+                  {/* Bottom indicator strip */}
+                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-white/10" />
                 </motion.div>
-              </div>
-            </motion.div>
+              );
+            })()}
           </AnimatePresence>
-          
+
           {/* Banner indicators */}
-          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5">
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
             {staticBanners.map((_, idx) => (
               <motion.button
                 key={idx}
-                onClick={() => setCurrentBanner(idx)}
-                className={`h-1.5 rounded-full transition-all ${
-                  idx === currentBanner ? 'w-4 bg-white' : 'w-1.5 bg-white/50'
+                onClick={(e) => { e.stopPropagation(); setCurrentBanner(idx); }}
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  idx === currentBanner ? 'w-5 bg-white' : 'w-1.5 bg-white/40'
                 }`}
                 whileHover={{ scale: 1.2 }}
               />

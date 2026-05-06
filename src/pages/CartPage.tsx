@@ -1,5 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShoppingCart, Trash2, ArrowRight } from 'lucide-react';
+import { ShoppingCart, Trash2, ArrowRight, AlertCircle } from 'lucide-react';
+
+const MIN_ORDER_AMOUNT = 100;
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { CartItem } from '@/components/CartItem';
@@ -102,6 +104,24 @@ export default function CartPage() {
         className="fixed bottom-16 left-0 right-0 bg-card/95 backdrop-blur-xl border-t border-border p-4"
       >
         <div className="max-w-lg mx-auto space-y-3">
+          {total < MIN_ORDER_AMOUNT && (
+            <div className="flex items-start gap-2 p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl">
+              <AlertCircle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
+              <div className="text-xs text-amber-600 dark:text-amber-400">
+                <span className="font-semibold">Minimum order is ${MIN_ORDER_AMOUNT}</span>
+                <span className="block text-muted-foreground">
+                  Add ${(MIN_ORDER_AMOUNT - total).toFixed(2)} more to checkout
+                </span>
+                {/* Progress bar */}
+                <div className="mt-2 h-1.5 bg-amber-200/50 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-amber-500 rounded-full transition-all"
+                    style={{ width: `${Math.min((total / MIN_ORDER_AMOUNT) * 100, 100)}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Subtotal</span>
@@ -121,6 +141,7 @@ export default function CartPage() {
             size="xl"
             className="w-full"
             onClick={() => navigate('/checkout')}
+            disabled={total < MIN_ORDER_AMOUNT}
           >
             Proceed to Checkout
             <ArrowRight className="w-5 h-5 ml-2" />
