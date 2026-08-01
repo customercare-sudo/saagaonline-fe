@@ -22,16 +22,16 @@ export function PageHeader({ title, subtitle, showBack, rightAction, className }
       animate={{ opacity: 1, y: 0 }}
       className={cn('sticky top-0 z-40 bg-gradient-to-r from-slate-900 via-emerald-900 to-slate-900 safe-top shadow-lg', className)}
     >
-      <div className="flex items-center justify-between h-16 px-4">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between h-12 px-4">
+        <div className="flex items-center gap-2">
           {showBack && (
-            <Button variant="ghost" size="icon" className="text-white hover:bg-white/20" onClick={() => navigate(-1)}>
-              <ArrowLeft className="w-5 h-5" />
+            <Button variant="ghost" size="icon" className="text-white hover:bg-white/20 w-8 h-8" onClick={() => navigate(-1)}>
+              <ArrowLeft className="w-4 h-4" />
             </Button>
           )}
           <div>
-            <h1 className="font-bold text-lg text-white">{title}</h1>
-            {subtitle && <p className="text-xs text-white/80">{subtitle}</p>}
+            <h1 className="font-bold text-base text-white leading-tight">{title}</h1>
+            {subtitle && <p className="text-[11px] text-white/80">{subtitle}</p>}
           </div>
         </div>
         {rightAction}

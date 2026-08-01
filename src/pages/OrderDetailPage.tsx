@@ -250,7 +250,7 @@ export default function OrderDetailPage() {
             </div>
             <div className="flex justify-between text-xs text-muted-foreground pt-1">
               <span>Payment Method</span>
-              <span>{order.paymentMethod || 'Cash on Delivery'}</span>
+              <span>{order.paymentMethod || 'Credit/Debit Card'}</span>
             </div>
           </div>
         </motion.div>

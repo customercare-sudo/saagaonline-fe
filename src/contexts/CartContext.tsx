@@ -87,8 +87,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    // Optimistically update local state
+    // Snapshot state before optimistic update for rollback
+    const prevItems = items;
+    const prevItemCount = itemCount;
+    const prevTotal = total;
     const existingPending = pendingItems.get(product.id);
+
+    // Optimistically update local state
     const newQuantity = (existingPending?.quantity || 0) + quantity;
     setPendingItems(prev => {
       const updated = new Map(prev);
@@ -96,7 +101,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return updated;
     });
 
-    // Also update the items state immediately for UI responsiveness
     setItems(prev => {
       const existingIndex = prev.findIndex(item => item.productId === product.id);
       if (existingIndex >= 0) {
@@ -125,7 +129,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
     try {
       await cartApi.add(product.id, quantity);
       toast.success(`${product.name} added to cart`);
-      // Try to refresh, but don't fail if it errors
       try {
         await refreshCart();
       } catch {
@@ -133,7 +136,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
     } catch (error) {
       toast.error('Failed to add item to cart');
-      // Rollback optimistic update
+      // Full rollback of all optimistic updates
+      setItems(prevItems);
+      setItemCount(prevItemCount);
+      setTotal(prevTotal);
       setPendingItems(prev => {
         const updated = new Map(prev);
         if (existingPending) {

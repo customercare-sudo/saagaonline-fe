@@ -1,48 +1,107 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, CreditCard, ChevronRight, Check, Banknote, Truck, Calendar, Tag, X, Loader2 } from 'lucide-react';
+import { MapPin, CreditCard, ChevronRight, Check, Truck, Calendar, Tag, X, Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { AddressCard } from '@/components/AddressCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { StripeProvider } from '@/components/StripeProvider';
 import { StripeCardForm } from '@/components/StripeCardForm';
-import { addressesApi, ordersApi, paymentApi, shippingDatesApi, couponsApi, Address, CouponValidationResponse } from '@/lib/api';
+import { PayNowQRDisplay } from '@/components/PayNowQRDisplay';
+import { addressesApi, ordersApi, paymentApi, shippingDatesApi, couponsApi, promotionsApi, Address, CouponValidationResponse, ActivePromotionResponse } from '@/lib/api';
 import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { format, parseISO } from 'date-fns';
 
 type CheckoutStep = 'address' | 'payment' | 'review';
-type PaymentMethod = 'stripe' | 'cod';
+type PaymentMethod = 'stripe' | 'paynow';
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
-  const { items, total, clearCart } = useCart();
+  const { items, total, clearCart, isLoading: isCartLoading } = useCart();
   const { isAuthenticated } = useAuth();
   const [step, setStep] = useState<CheckoutStep>('address');
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [selectedAddress, setSelectedAddress] = useState<Address | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [orderNotes, setOrderNotes] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('stripe');
   const [nextShippingDate, setNextShippingDate] = useState<string | null>(null);
 
-  // Stripe state
+  // Stripe / PayNow state
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [paymentIntentId, setPaymentIntentId] = useState<string | null>(null);
   const [isStripeProcessing, setIsStripeProcessing] = useState(false);
   const [isCreatingIntent, setIsCreatingIntent] = useState(false);
+  const [payNowQrUrl, setPayNowQrUrl] = useState<string | null>(null);
+  const [payNowHostedUrl, setPayNowHostedUrl] = useState<string | null>(null);
 
   // Coupon state
   const [couponCode, setCouponCode] = useState('');
   const [isValidatingCoupon, setIsValidatingCoupon] = useState(false);
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResponse | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
+
+  // Auto-apply promo state (e.g. "first 100 customers" launch offer)
+  const [activePromotion, setActivePromotion] = useState<ActivePromotionResponse | null>(null);
+  const [isAutoApplyingPromo, setIsAutoApplyingPromo] = useState(false);
+  const [autoPromoDismissed, setAutoPromoDismissed] = useState(false);
+
+  useEffect(() => {
+    promotionsApi
+      .getActive()
+      .then(setActivePromotion)
+      .catch(() => {
+        // Non-critical: manual coupon entry still works if this fails
+      });
+  }, []);
+
+  const promotion = activePromotion?.promotion ?? null;
+  const promoMinAmount = promotion?.minPurchaseAmount ?? promotion?.minOrderAmount ?? null;
+  const promoUsageLimit = activePromotion?.usageLimit ?? promotion?.usageLimit ?? null;
+  const promoUsageCount = activePromotion?.usageCount ?? promotion?.usageCount ?? null;
+  const promoRemaining =
+    activePromotion?.remaining ??
+    promotion?.remaining ??
+    (promoUsageLimit != null && promoUsageCount != null ? Math.max(promoUsageLimit - promoUsageCount, 0) : null);
+
+  // Auto-apply the launch promo once cart total clears its minimum, if eligible.
+  // `/promotions/active` doesn't always echo an `autoApply` flag back — its whole
+  // purpose (per the "first 100 customers" launch offer) is to be applied without
+  // the customer typing a code, so only skip when the backend explicitly says false.
+  useEffect(() => {
+    if (activePromotion?.active === false || promotion?.autoApply === false || !promotion?.code) return;
+    if (appliedCoupon || autoPromoDismissed || isValidatingCoupon) return;
+    if (promoRemaining !== null && promoRemaining <= 0) return;
+    if (promoMinAmount != null && total < promoMinAmount) return;
+
+    let cancelled = false;
+    setIsAutoApplyingPromo(true);
+    couponsApi
+      .validate(promotion.code, total)
+      .then((result) => {
+        if (cancelled) return;
+        if (result.valid) {
+          setAppliedCoupon(result);
+          setClientSecret(null);
+          setPaymentIntentId(null);
+          toast.success(`🎉 Launch promo applied! You save $${result.discount?.discountAmount.toFixed(2)}`);
+        }
+      })
+      .catch(() => {
+        // Silent: this is a background convenience, manual entry still works
+      })
+      .finally(() => {
+        if (!cancelled) setIsAutoApplyingPromo(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activePromotion, promotion, promoMinAmount, promoRemaining, total, appliedCoupon, autoPromoDismissed, isValidatingCoupon]);
 
   const handleApplyCoupon = async () => {
     if (!couponCode.trim()) {
@@ -75,6 +134,9 @@ export default function CheckoutPage() {
   };
 
   const handleRemoveCoupon = () => {
+    if (appliedCoupon?.coupon?.code && appliedCoupon.coupon.code === promotion?.code) {
+      setAutoPromoDismissed(true);
+    }
     setAppliedCoupon(null);
     setCouponCode('');
     setCouponError(null);
@@ -83,38 +145,41 @@ export default function CheckoutPage() {
     setPaymentIntentId(null);
   };
 
-  // Create Stripe Payment Intent when user selects card payment
   const createPaymentIntent = async () => {
-    if (clientSecret) return; // Already created
-
+    if (clientSecret) return;
     setIsCreatingIntent(true);
     try {
       const discountAmount = appliedCoupon?.discount?.discountAmount || 0;
       const finalTotal = total - discountAmount;
-      const result = await paymentApi.createIntent(finalTotal);
+      const result = await paymentApi.createIntent(finalTotal, 'sgd', paymentMethod === 'paynow' ? 'paynow' : undefined);
+      if (!result.clientSecret) throw new Error('No client secret returned from payment API');
       setClientSecret(result.clientSecret);
       setPaymentIntentId(result.paymentIntentId);
+      if (paymentMethod === 'paynow') {
+        setPayNowQrUrl(result.qrImageUrl || null);
+        setPayNowHostedUrl(result.hostedInstructionsUrl || null);
+      }
     } catch (error) {
-      console.error('Failed to create payment intent:', error);
-      toast.error('Failed to initialize payment. Please try again.');
+      const msg = error instanceof Error ? error.message : String(error);
+      console.error('Failed to create payment intent:', msg);
+      toast.error(`Payment setup failed: ${msg}`);
     } finally {
       setIsCreatingIntent(false);
     }
   };
 
-  // Create payment intent when stripe is selected and moving to review
   useEffect(() => {
-    if (paymentMethod === 'stripe' && step === 'payment' && !clientSecret) {
+    if (step === 'review' && !clientSecret) {
       createPaymentIntent();
     }
-  }, [paymentMethod, step]);
+  }, [step]);
 
   useEffect(() => {
     if (!isAuthenticated) {
       navigate('/auth');
       return;
     }
-    if (items.length === 0) {
+    if (!isCartLoading && items.length === 0) {
       navigate('/cart');
       return;
     }
@@ -182,7 +247,7 @@ export default function CheckoutPage() {
           postalCode: selectedAddress!.postalCode,
           phone: selectedAddress!.phone,
         },
-        paymentMethod: 'stripe',
+        paymentMethod: paymentMethod,
         paymentIntentId: stripePaymentIntentId,
         totalAmount: finalTotal,
         subtotal: total,
@@ -198,8 +263,9 @@ export default function CheckoutPage() {
       toast.success('Order placed successfully!');
       navigate(`/orders/${orderRes.order.orderId}`);
     } catch (error) {
-      console.error('Order creation failed:', error);
-      toast.error('Payment succeeded but order creation failed. Contact support.');
+      const msg = error instanceof Error ? error.message : String(error);
+      console.error('Order creation failed:', msg);
+      toast.error(`Payment succeeded but order creation failed (${msg}). Contact support.`, { duration: 10000 });
     } finally {
       setIsStripeProcessing(false);
     }
@@ -209,65 +275,12 @@ export default function CheckoutPage() {
     toast.error(error);
   };
 
-  const handlePlaceOrder = async () => {
-    if (!selectedAddress) {
-      toast.error('Please select a delivery address');
-      return;
-    }
-
-    // For COD, place order directly
-    if (paymentMethod === 'cod') {
-      setIsPlacingOrder(true);
-      try {
-        const discountAmount = appliedCoupon?.discount?.discountAmount || 0;
-        const finalTotal = total - discountAmount;
-
-        const orderData = {
-          items: items.map((item) => ({
-            productId: item.productId,
-            name: item.product?.name || '',
-            price: item.product?.price || 0,
-            imageUrl: item.product?.imageUrl || '',
-            quantity: item.quantity,
-            subtotal: item.subtotal || (item.product?.price || 0) * item.quantity,
-          })),
-          shippingAddress: {
-            fullName: selectedAddress.fullName,
-            addressLine1: selectedAddress.addressLine1,
-            addressLine2: selectedAddress.addressLine2,
-            city: selectedAddress.city,
-            postalCode: selectedAddress.postalCode,
-            phone: selectedAddress.phone,
-          },
-          paymentMethod: 'cash_on_delivery',
-          totalAmount: finalTotal,
-          subtotal: total,
-          couponId: appliedCoupon?.coupon?.couponId,
-          couponCode: appliedCoupon?.coupon?.code,
-          discountAmount: discountAmount,
-          notes: orderNotes,
-          scheduledDeliveryDate: nextShippingDate,
-        };
-
-        const orderRes = await ordersApi.create(orderData);
-        await clearCart();
-        toast.success('Order placed successfully!');
-        navigate(`/orders/${orderRes.order.orderId}`);
-      } catch (error) {
-        console.error('Order failed:', error);
-        toast.error('Failed to place order. Please try again.');
-      } finally {
-        setIsPlacingOrder(false);
-      }
-    }
-    // For stripe, the StripeCardForm handles payment confirmation
-  };
 
   const deliveryFee = 0;
   const grandTotal = total + deliveryFee;
 
   return (
-    <div className="min-h-screen bg-background pb-72">
+    <div className="min-h-screen bg-background pb-24">
       <PageHeader title="Checkout" showBack />
 
       {/* Progress Steps */}
@@ -319,10 +332,17 @@ export default function CheckoutPage() {
       <div className="px-4">
         {step === 'address' && (
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
-            <h2 className="font-semibold text-lg flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-primary" />
-              Delivery Address
-            </h2>
+            <div>
+              <h2 className="font-semibold text-lg flex items-center gap-2">
+                <MapPin className="w-5 h-5 text-primary" />
+                Delivery Address
+              </h2>
+              {addresses.length > 0 && (
+                <p className="text-sm text-muted-foreground mt-1 ml-7">
+                  Tap an address to select it for delivery
+                </p>
+              )}
+            </div>
 
             {addresses.length === 0 ? (
               <div className="text-center py-8">
@@ -346,10 +366,22 @@ export default function CheckoutPage() {
               </div>
             )}
 
-            {selectedAddress && (
-              <Button size="lg" className="w-full" onClick={() => setStep('payment')}>
-                Continue to Payment
-              </Button>
+            {addresses.length > 0 && (
+              <div className="space-y-2">
+                <Button
+                  size="lg"
+                  className="w-full"
+                  onClick={() => setStep('payment')}
+                  disabled={!selectedAddress}
+                >
+                  Continue to Payment
+                </Button>
+                {!selectedAddress && (
+                  <p className="text-xs text-center text-muted-foreground">
+                    Select a delivery address above to continue
+                  </p>
+                )}
+              </div>
             )}
           </motion.div>
         )}
@@ -361,90 +393,44 @@ export default function CheckoutPage() {
               Payment Method
             </h2>
 
-            <RadioGroup value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as PaymentMethod)}>
-              {/* Cash on Delivery */}
-              <div 
-                className={`bg-card rounded-2xl p-4 shadow-card border-2 transition-all cursor-pointer ${
-                  paymentMethod === 'cod' ? 'border-primary' : 'border-transparent'
-                }`}
-                onClick={() => setPaymentMethod('cod')}
-              >
-                <div className="flex items-center gap-3">
-                  <RadioGroupItem value="cod" id="cod" />
-                  <div className="w-12 h-8 rounded bg-gradient-to-r from-green-600 to-green-400 flex items-center justify-center">
-                    <Banknote className="w-5 h-5 text-white" />
-                  </div>
-                  <div className="flex-1">
-                    <Label htmlFor="cod" className="font-medium cursor-pointer">Cash on Delivery</Label>
-                    <p className="text-xs text-muted-foreground">Pay when you receive your order</p>
-                  </div>
-                  {paymentMethod === 'cod' && <Check className="w-5 h-5 text-primary" />}
+            {/* Credit/Debit Card */}
+            <button
+              onClick={() => setPaymentMethod('stripe')}
+              className={`w-full bg-card rounded-2xl p-4 shadow-card border-2 text-left transition-all ${paymentMethod === 'stripe' ? 'border-primary' : 'border-transparent'}`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-8 rounded bg-gradient-to-r from-blue-600 to-blue-400 flex items-center justify-center">
+                  <span className="text-[10px] font-bold text-white">VISA</span>
                 </div>
-              </div>
-
-              {/* Credit/Debit Card via Stripe */}
-              <div 
-                className={`bg-card rounded-2xl p-4 shadow-card border-2 transition-all cursor-pointer ${
-                  paymentMethod === 'stripe' ? 'border-primary' : 'border-transparent'
-                }`}
-                onClick={() => setPaymentMethod('stripe')}
-              >
-                <div className="flex items-center gap-3">
-                  <RadioGroupItem value="stripe" id="stripe" />
-                  <div className="w-12 h-8 rounded bg-gradient-to-r from-blue-600 to-blue-400 flex items-center justify-center">
-                    <span className="text-[10px] font-bold text-white">VISA</span>
-                  </div>
-                  <div className="flex-1">
-                    <Label htmlFor="stripe" className="font-medium cursor-pointer">Credit/Debit Card</Label>
-                    <p className="text-xs text-muted-foreground">Pay securely with Stripe</p>
-                  </div>
-                  {paymentMethod === 'stripe' && <Check className="w-5 h-5 text-primary" />}
+                <div className="flex-1">
+                  <p className="font-medium">Credit / Debit Card</p>
+                  <p className="text-xs text-muted-foreground">Visa, Mastercard, Amex</p>
                 </div>
+                {paymentMethod === 'stripe' && <Check className="w-5 h-5 text-primary" />}
               </div>
-            </RadioGroup>
+            </button>
 
-            {/* Stripe Elements Card Form */}
-            {paymentMethod === 'stripe' && (
-              <>
-                {isCreatingIntent ? (
-                  <div className="flex items-center justify-center py-8">
-                    <Loader2 className="w-6 h-6 animate-spin text-primary mr-2" />
-                    <span className="text-muted-foreground">Initializing secure payment...</span>
-                  </div>
-                ) : clientSecret ? (
-                  <StripeProvider clientSecret={clientSecret}>
-                    <StripeCardForm
-                      onPaymentSuccess={handleStripePaymentSuccess}
-                      onPaymentError={handleStripePaymentError}
-                      isProcessing={isStripeProcessing}
-                      setIsProcessing={setIsStripeProcessing}
-                    />
-                  </StripeProvider>
-                ) : (
-                  <div className="text-center py-4 text-muted-foreground">
-                    <p>Failed to initialize payment. Please try again.</p>
-                    <Button variant="outline" className="mt-2" onClick={createPaymentIntent}>
-                      Retry
-                    </Button>
-                  </div>
-                )}
-              </>
-            )}
+            {/* PayNow */}
+            <button
+              onClick={() => setPaymentMethod('paynow')}
+              className={`w-full bg-card rounded-2xl p-4 shadow-card border-2 text-left transition-all ${paymentMethod === 'paynow' ? 'border-primary' : 'border-transparent'}`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-8 rounded bg-red-600 flex items-center justify-center">
+                  <span className="text-[9px] font-bold text-white leading-tight text-center">Pay<br/>Now</span>
+                </div>
+                <div className="flex-1">
+                  <p className="font-medium">PayNow</p>
+                  <p className="text-xs text-muted-foreground">Scan QR with your Singapore bank app</p>
+                </div>
+                {paymentMethod === 'paynow' && <Check className="w-5 h-5 text-primary" />}
+              </div>
+            </button>
 
-            {paymentMethod === 'cod' && (
-              <>
-                <p className="text-xs text-muted-foreground text-center">
-                  Please have exact change ready for the delivery person.
-                </p>
-                <Button 
-                  size="lg" 
-                  className="w-full" 
-                  onClick={() => setStep('review')}
-                >
-                  Review Order
-                </Button>
-              </>
-            )}
+            <Button size="lg" className="w-full" onClick={() => setStep('review')}>
+              Continue to Review
+              <ChevronRight className="w-4 h-4 ml-1" />
+            </Button>
           </motion.div>
         )}
 
@@ -497,17 +483,8 @@ export default function CheckoutPage() {
                 </button>
               </div>
               <div className="flex items-center gap-3">
-                {paymentMethod === 'cod' ? (
-                  <>
-                    <Banknote className="w-5 h-5 text-success" />
-                    <span className="font-medium">Cash on Delivery</span>
-                  </>
-                ) : (
-                  <>
-                    <CreditCard className="w-5 h-5 text-primary" />
-                    <span className="font-medium">Credit/Debit Card (Stripe)</span>
-                  </>
-                )}
+                <CreditCard className="w-5 h-5 text-primary" />
+                <span className="font-medium">{paymentMethod === 'paynow' ? 'PayNow' : 'Credit / Debit Card'}</span>
               </div>
             </div>
 
@@ -544,6 +521,11 @@ export default function CheckoutPage() {
               {appliedCoupon ? (
                 <div className="flex items-center justify-between p-3 bg-success/10 border border-success/20 rounded-xl">
                   <div>
+                    {appliedCoupon.coupon?.code === promotion?.code && (
+                      <span className="inline-block text-[10px] font-bold uppercase tracking-wide text-amber-600 bg-amber-500/15 px-1.5 py-0.5 rounded mb-1">
+                        🎉 Launch Promo — Auto-applied
+                      </span>
+                    )}
                     <p className="font-semibold text-success">{appliedCoupon.coupon?.code}</p>
                     <p className="text-xs text-muted-foreground">{appliedCoupon.coupon?.description}</p>
                     <p className="text-sm font-medium text-success">
@@ -586,6 +568,35 @@ export default function CheckoutPage() {
                   {couponError && (
                     <p className="text-xs text-destructive">{couponError}</p>
                   )}
+                  {isAutoApplyingPromo && (
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Loader2 className="w-3 h-3 animate-spin" /> Checking launch promo eligibility…
+                    </p>
+                  )}
+                  {promotion?.autoApply !== false &&
+                    promotion?.code &&
+                    !autoPromoDismissed &&
+                    promoMinAmount != null &&
+                    total < promoMinAmount &&
+                    (promoRemaining === null || promoRemaining > 0) && (
+                      <div className="p-3 rounded-xl bg-gradient-to-r from-amber-500/10 to-fuchsia-500/10 border border-amber-500/30">
+                        <div className="flex items-center justify-between text-[11px] font-medium mb-1.5 gap-2">
+                          <span>
+                            🎁 Add ${(promoMinAmount - total).toFixed(2)} more to auto-unlock
+                            {promotion.discountValue ? ` $${promotion.discountValue.toFixed(0)}` : ''} OFF!
+                          </span>
+                          {promoRemaining !== null && (
+                            <span className="text-amber-600 whitespace-nowrap">{promoRemaining} left</span>
+                          )}
+                        </div>
+                        <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-amber-500 to-fuchsia-500 rounded-full transition-all duration-500"
+                            style={{ width: `${Math.min((total / promoMinAmount) * 100, 100)}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
                 </div>
               )}
             </div>
@@ -600,54 +611,120 @@ export default function CheckoutPage() {
                 onChange={(e) => setOrderNotes(e.target.value)}
               />
             </div>
+
+            {/* Payment section */}
+            <div>
+              {isCreatingIntent ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="w-6 h-6 animate-spin text-primary mr-2" />
+                  <span className="text-muted-foreground">
+                    {paymentMethod === 'paynow' ? 'Generating PayNow QR code...' : 'Initializing secure payment...'}
+                  </span>
+                </div>
+              ) : paymentMethod === 'paynow' ? (
+                payNowQrUrl ? (
+                  <PayNowQRDisplay
+                    qrImageUrl={payNowQrUrl}
+                    hostedInstructionsUrl={payNowHostedUrl || undefined}
+                    paymentIntentId={paymentIntentId!}
+                    onSuccess={handleStripePaymentSuccess}
+                    onError={handleStripePaymentError}
+                    onExpired={() => {
+                      setClientSecret(null);
+                      setPayNowQrUrl(null);
+                      toast.error('QR code expired. Please refresh to generate a new one.');
+                    }}
+                  />
+                ) : (
+                  <div className="text-center py-4 text-muted-foreground">
+                    <p>Failed to generate PayNow QR. Please try again.</p>
+                    <Button variant="outline" className="mt-2" onClick={() => { setClientSecret(null); createPaymentIntent(); }}>
+                      Retry
+                    </Button>
+                  </div>
+                )
+              ) : clientSecret ? (
+                <>
+                  <h2 className="font-semibold text-lg flex items-center gap-2 mb-3">
+                    <CreditCard className="w-5 h-5 text-primary" />
+                    Card Details
+                  </h2>
+                  <StripeProvider clientSecret={clientSecret}>
+                    <StripeCardForm
+                      onPaymentSuccess={handleStripePaymentSuccess}
+                      onPaymentError={handleStripePaymentError}
+                      isProcessing={isStripeProcessing}
+                      setIsProcessing={setIsStripeProcessing}
+                      amount={appliedCoupon?.discount?.finalTotal ?? grandTotal}
+                      clientSecret={clientSecret}
+                      pendingOrderData={selectedAddress ? {
+                        items: items.map((item) => ({
+                          productId: item.productId,
+                          name: item.product?.name || '',
+                          price: item.product?.price || 0,
+                          imageUrl: item.product?.imageUrl || '',
+                          quantity: item.quantity,
+                          subtotal: item.subtotal || (item.product?.price || 0) * item.quantity,
+                        })),
+                        shippingAddress: {
+                          fullName: selectedAddress.fullName,
+                          addressLine1: selectedAddress.addressLine1,
+                          addressLine2: selectedAddress.addressLine2,
+                          city: selectedAddress.city,
+                          postalCode: selectedAddress.postalCode,
+                          phone: selectedAddress.phone,
+                        },
+                        paymentMethod: 'stripe',
+                        totalAmount: total - (appliedCoupon?.discount?.discountAmount || 0),
+                        subtotal: total,
+                        couponId: appliedCoupon?.coupon?.couponId,
+                        couponCode: appliedCoupon?.coupon?.code,
+                        discountAmount: appliedCoupon?.discount?.discountAmount || 0,
+                        notes: orderNotes,
+                        scheduledDeliveryDate: nextShippingDate,
+                      } : undefined}
+                    />
+                  </StripeProvider>
+                </>
+              ) : (
+                <div className="text-center py-4 text-muted-foreground">
+                  <p>Failed to initialize payment. Please try again.</p>
+                  <Button variant="outline" className="mt-2" onClick={createPaymentIntent}>
+                    Retry
+                  </Button>
+                </div>
+              )}
+            </div>
           </motion.div>
         )}
       </div>
 
-      {/* Bottom Summary — only for COD on review step */}
+      {/* Bottom price summary — review step */}
       {step === 'review' && (
         <motion.div
           initial={{ opacity: 0, y: 50 }}
           animate={{ opacity: 1, y: 0 }}
-          className="fixed bottom-16 left-0 right-0 bg-card/95 backdrop-blur-xl border-t border-border p-4 safe-bottom"
+          className="mx-4 mt-2 bg-card rounded-2xl p-4 shadow-card"
         >
-          <div className="max-w-lg mx-auto space-y-3">
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Subtotal</span>
-                <span>${total.toFixed(2)}</span>
-              </div>
-              {appliedCoupon && (
-                <div className="flex justify-between text-sm text-success">
-                  <span>Discount ({appliedCoupon.coupon?.code})</span>
-                  <span>-${appliedCoupon.discount?.discountAmount.toFixed(2)}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Delivery</span>
-                <span className="text-success">Free</span>
-              </div>
-              <div className="flex justify-between font-bold text-lg pt-2 border-t border-border">
-                <span>Total</span>
-                <span>${(appliedCoupon?.discount?.finalTotal ?? grandTotal).toFixed(2)}</span>
-              </div>
+          <div className="space-y-2">
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Subtotal</span>
+              <span>${total.toFixed(2)}</span>
             </div>
-            {paymentMethod === 'cod' && (
-              <Button
-                variant="cart"
-                size="xl"
-                className="w-full"
-                onClick={handlePlaceOrder}
-                disabled={isPlacingOrder}
-              >
-                {isPlacingOrder ? 'Placing Order...' : `Place Order • $${(appliedCoupon?.discount?.finalTotal ?? grandTotal).toFixed(2)}`}
-              </Button>
+            {appliedCoupon && (
+              <div className="flex justify-between text-sm text-success">
+                <span>Discount ({appliedCoupon.coupon?.code})</span>
+                <span>-${appliedCoupon.discount?.discountAmount.toFixed(2)}</span>
+              </div>
             )}
-            {paymentMethod === 'stripe' && (
-              <p className="text-xs text-center text-muted-foreground">
-                Payment was completed securely via Stripe in the previous step.
-              </p>
-            )}
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Delivery</span>
+              <span className="text-success">Free</span>
+            </div>
+            <div className="flex justify-between font-bold text-lg pt-2 border-t border-border">
+              <span>Total</span>
+              <span>${(appliedCoupon?.discount?.finalTotal ?? grandTotal).toFixed(2)}</span>
+            </div>
           </div>
         </motion.div>
       )}

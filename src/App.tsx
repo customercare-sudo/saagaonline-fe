@@ -28,6 +28,8 @@ import EditProfilePage from "./pages/EditProfilePage";
 import CategoryProductsPage from "./pages/CategoryProductsPage";
 import CategoriesPage from "./pages/CategoriesPage";
 import UnsubscribePage from "./pages/UnsubscribePage";
+import PaymentReturnPage from "./pages/PaymentReturnPage";
+import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -86,6 +88,8 @@ const App = () => (
                   <Route path="/settings" element={<SettingsPage />} />
                   <Route path="/auth" element={<AuthPage />} />
                   <Route path="/unsubscribe" element={<UnsubscribePage />} />
+                  <Route path="/payment-return" element={<PaymentReturnPage />} />
+                  <Route path="/privacy" element={<PrivacyPolicyPage />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
                 <BottomNav />

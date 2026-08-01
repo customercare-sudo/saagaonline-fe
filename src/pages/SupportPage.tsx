@@ -62,7 +62,7 @@ const faqItems = [
     questions: [
       {
         q: 'What payment methods do you accept?',
-        a: 'We accept credit/debit cards (Visa, Mastercard, AMEX) and Cash on Delivery (COD).',
+        a: 'We accept credit/debit cards (Visa, Mastercard, AMEX) processed securely via Stripe.',
       },
       {
         q: 'Is my payment information secure?',

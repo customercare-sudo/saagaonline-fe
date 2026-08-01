@@ -75,7 +75,7 @@ export default function CategoryProductsPage() {
       if (selectedSubcategory) {
         params.set('subCategory', selectedSubcategory);
       }
-      params.set('limit', selectedSubcategory ? '20' : '50');
+      params.set('limit', selectedSubcategory ? '500' : '50');
       if (append && lastKeyRef.current) {
         params.set('lastKey', lastKeyRef.current);
       }
@@ -231,7 +231,7 @@ export default function CategoryProductsPage() {
                   />
                 ))}
               </motion.div>
-              {lastKey && (
+              {lastKey && !selectedSubcategory && (
                 <div className="mt-4 text-center">
                   <button
                     onClick={() => loadProducts(true)}

@@ -1,7 +1,27 @@
 const BASE_URL = 'https://cfrgxy85j4.execute-api.ap-southeast-1.amazonaws.com/dev';
 
+import { authService } from './auth';
+
 class ApiClient {
   private readonly apiKey = 'PS6yscP59p41QJb30ZYQGkIhAcVzgCwaSBgEqqne';
+
+  private async ensureFreshToken(requiresAuth: boolean): Promise<void> {
+    if (!requiresAuth) return;
+    const token = localStorage.getItem('idToken');
+    if (!token) return;
+    try {
+      const parts = token.split('.');
+      if (parts.length === 3) {
+        const payload = JSON.parse(atob(parts[1]));
+        // Refresh if token expires within the next 5 minutes
+        if (payload.exp && Date.now() >= (payload.exp * 1000) - 5 * 60 * 1000) {
+          await authService.refreshSession();
+        }
+      }
+    } catch {
+      // Proceed with existing token if decode/refresh fails
+    }
+  }
 
   private getAuthHeader(): HeadersInit {
     const token = localStorage.getItem('idToken');
@@ -17,6 +37,7 @@ class ApiClient {
   }
 
   async get<T>(endpoint: string, requiresAuth = false): Promise<T> {
+    await this.ensureFreshToken(requiresAuth);
     const headers = this.getBaseHeaders(requiresAuth);
 
     const response = await fetch(`${BASE_URL}${endpoint}`, { headers });
@@ -27,6 +48,7 @@ class ApiClient {
   }
 
   async post<T>(endpoint: string, data: unknown, requiresAuth = true): Promise<T> {
+    await this.ensureFreshToken(requiresAuth);
     const headers = this.getBaseHeaders(requiresAuth);
 
     const response = await fetch(`${BASE_URL}${endpoint}`, {
@@ -41,6 +63,7 @@ class ApiClient {
   }
 
   async put<T>(endpoint: string, data: unknown, requiresAuth = true): Promise<T> {
+    await this.ensureFreshToken(requiresAuth);
     const headers = this.getBaseHeaders(requiresAuth);
 
     const response = await fetch(`${BASE_URL}${endpoint}`, {
@@ -55,6 +78,7 @@ class ApiClient {
   }
 
   async delete<T>(endpoint: string, requiresAuth = true): Promise<T> {
+    await this.ensureFreshToken(requiresAuth);
     const headers = this.getBaseHeaders(requiresAuth);
 
     const response = await fetch(`${BASE_URL}${endpoint}`, {
@@ -70,6 +94,10 @@ class ApiClient {
 
 export const api = new ApiClient();
 
+let _allProductsCache: Product[] | null = null;
+let _allProductsCacheTime = 0;
+const PRODUCTS_CACHE_TTL = 5 * 60 * 1000;
+
 // Products API
 export const productsApi = {
   getAll: (params?: { limit?: number; category?: string; featured?: boolean; sort?: string; lastKey?: string }) => {
@@ -81,6 +109,37 @@ export const productsApi = {
     if (params?.lastKey) searchParams.set('lastKey', params.lastKey);
     const query = searchParams.toString();
     return api.get<ProductsResponse>(`/products${query ? `?${query}` : ''}`, false);
+  },
+  getAllCached: async (): Promise<Product[]> => {
+    if (_allProductsCache && Date.now() - _allProductsCacheTime < PRODUCTS_CACHE_TTL) {
+      return _allProductsCache;
+    }
+    const all: Product[] = [];
+    let lastKey: string | undefined;
+    let page = 0;
+    do {
+      const res = await productsApi.getAll({ limit: 500, lastKey });
+      all.push(...(res.products || []));
+      lastKey = res.lastKey;
+      page++;
+    } while (lastKey && page < 20);
+    _allProductsCache = all;
+    _allProductsCacheTime = Date.now();
+    return all;
+  },
+  searchLocal: async (q: string, limit?: number): Promise<Product[]> => {
+    const lower = q.toLowerCase();
+    const all = await productsApi.getAllCached();
+    const nameMatches = all.filter((p) => p.name.toLowerCase().includes(lower));
+    const otherMatches = all.filter(
+      (p) =>
+        !p.name.toLowerCase().includes(lower) &&
+        (p.brand?.toLowerCase().includes(lower) ||
+          p.description?.toLowerCase().includes(lower) ||
+          (p.tags || []).some((t) => t.toLowerCase().includes(lower)))
+    );
+    const results = [...nameMatches, ...otherMatches];
+    return limit ? results.slice(0, limit) : results;
   },
   getById: (id: string) => api.get<Product>(`/products/${id}`, false),
   search: (q: string, limit?: number) => {
@@ -122,13 +181,19 @@ export const ordersApi = {
 
 // Coupons API
 export const couponsApi = {
-  validate: (code: string, orderTotal: number) => 
+  validate: (code: string, orderTotal: number) =>
     api.post<CouponValidationResponse>('/coupons/validate', { code, orderTotal }),
+};
+
+// Promotions API
+export const promotionsApi = {
+  getActive: () => api.get<ActivePromotionResponse>('/promotions/active', false),
 };
 
 // Payment API
 export const paymentApi = {
-  createIntent: (amount: number, currency = 'sgd') => api.post<PaymentIntentResponse>('/payment/intent', { amount, currency }),
+  createIntent: (amount: number, currency = 'sgd', paymentMethodType?: string) =>
+    api.post<PaymentIntentResponse>('/payment/intent', { amount, currency, ...(paymentMethodType ? { paymentMethodType } : {}) }),
   confirm: (paymentIntentId: string) => api.post<PaymentConfirmResponse>('/payment/confirm', { paymentIntentId }),
 };
 
@@ -179,6 +244,30 @@ export interface CouponValidationResponse {
     originalTotal: number;
     finalTotal: number;
   };
+}
+
+// Shape is defensive since usage counters may come back nested under
+// `promotion` or flattened at the top level depending on backend version.
+export interface ActivePromotionResponse {
+  active?: boolean;
+  promotion?: {
+    couponId?: string;
+    code?: string;
+    description?: string;
+    discountType?: 'percentage' | 'fixed';
+    discountValue?: number;
+    minOrderAmount?: number;
+    minPurchaseAmount?: number;
+    maxDiscountAmount?: number;
+    autoApply?: boolean;
+    perCustomerLimit?: number;
+    usageCount?: number;
+    usageLimit?: number;
+    remaining?: number;
+  } | null;
+  usageCount?: number;
+  usageLimit?: number;
+  remaining?: number;
 }
 export interface Product {
   id: string;
@@ -306,6 +395,8 @@ export interface OrdersResponse {
 export interface PaymentIntentResponse {
   clientSecret: string;
   paymentIntentId: string;
+  qrImageUrl?: string;
+  hostedInstructionsUrl?: string;
 }
 
 export interface PaymentConfirmResponse {

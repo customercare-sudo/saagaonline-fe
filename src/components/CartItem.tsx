@@ -17,9 +17,9 @@ export function CartItem({ item }: CartItemProps) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: -100 }}
-      className="flex gap-4 p-4 bg-card rounded-2xl shadow-card"
+      className="flex gap-3 p-3 bg-card rounded-xl shadow-card"
     >
-      <div className="w-20 h-20 rounded-xl overflow-hidden bg-secondary/50 flex-shrink-0">
+      <div className="w-16 h-16 rounded-lg overflow-hidden bg-secondary/50 flex-shrink-0">
         {item.product?.imageUrl ? (
           <img
             src={item.product.imageUrl}

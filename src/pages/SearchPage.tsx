@@ -48,20 +48,16 @@ export default function SearchPage() {
 
     const debounce = setTimeout(async () => {
       try {
-        const res = await productsApi.search(query.trim(), 8);
-        const productSuggestions = res.products || [];
+        const productSuggestions = await productsApi.searchLocal(query.trim(), 8);
         setSuggestions(productSuggestions);
-        if (productSuggestions.length > 0 && !hasSearched) {
-          setShowSuggestions(true);
-        }
-      } catch (error) {
-        console.error('Autosuggest failed:', error);
+        if (productSuggestions.length > 0) setShowSuggestions(true);
+      } catch {
         setSuggestions([]);
       }
     }, 200);
 
     return () => clearTimeout(debounce);
-  }, [query, hasSearched]);
+  }, [query]);
 
   const handleSearch = async (searchQuery: string) => {
     if (!searchQuery.trim()) return;
@@ -70,14 +66,14 @@ export default function SearchPage() {
     setHasSearched(true);
     setShowSuggestions(false);
     try {
-      const res = await productsApi.search(searchQuery.trim(), 30);
-      setProducts(res.products || []);
-      setSearchParams({ q: searchQuery.trim() });
-    } catch (error) {
-      console.error('Search failed:', error);
+      const results = await productsApi.searchLocal(searchQuery.trim());
+      setProducts(results);
+    } catch {
+      setProducts([]);
     } finally {
       setIsLoading(false);
     }
+    setSearchParams({ q: searchQuery.trim() });
   };
 
   const handleSubmit = (e: React.FormEvent) => {

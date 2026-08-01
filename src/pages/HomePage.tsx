@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { MapPin, ChevronRight, Sparkles, TrendingUp, Clock, Gift, Truck, Calendar, Timer } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ProductCard } from '@/components/ProductCard';
@@ -7,6 +7,7 @@ import { CategoryCard } from '@/components/CategoryCard';
 import { ProductCardSkeleton } from '@/components/LoadingSpinner';
 import { NotificationSheet } from '@/components/NotificationSheet';
 import { SearchAutosuggest } from '@/components/SearchAutosuggest';
+import { PromoBanner } from '@/components/PromoBanner';
 import { Button } from '@/components/ui/button';
 import { productsApi, categoriesApi, shippingDatesApi, Product, Category } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
@@ -28,43 +29,6 @@ const itemVariants = {
 
 type QuickAction = 'trending' | 'recent' | 'deals' | null;
 
-// Static banner content
-const staticBanners = [
-  {
-    title: 'Madurai Ghee',
-    subtitle: 'Freshly made by local farmers of Madurai',
-    tag: 'Farm Fresh',
-    color: 'from-amber-800 via-amber-700 to-yellow-700',
-    accentColor: 'bg-yellow-400/20',
-    ringColor: 'ring-yellow-300/30',
-    dotColor: 'bg-yellow-300',
-    icon: '🧈',
-    decorIcon: '🌾',
-  },
-  {
-    title: 'Kumbakonam Coffee',
-    subtitle: 'Fresh ground coffee delivered at your doorstep',
-    tag: 'Freshly Ground',
-    color: 'from-stone-800 via-amber-900 to-stone-800',
-    accentColor: 'bg-amber-300/20',
-    ringColor: 'ring-amber-300/30',
-    dotColor: 'bg-amber-300',
-    icon: '☕',
-    decorIcon: '🫘',
-  },
-  {
-    title: 'Products from India',
-    subtitle: 'Buy at MRP price, delivered to your doorstep',
-    tag: 'Authentic',
-    color: 'from-green-800 via-slate-800 to-orange-800',
-    accentColor: 'bg-white/10',
-    ringColor: 'ring-white/20',
-    dotColor: 'bg-orange-300',
-    icon: '🇮🇳',
-    decorIcon: '✨',
-  },
-];
-
 export default function HomePage() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
@@ -74,21 +38,12 @@ export default function HomePage() {
   const [displayedProducts, setDisplayedProducts] = useState<Product[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [currentBanner, setCurrentBanner] = useState(0);
   const [activeQuickAction, setActiveQuickAction] = useState<QuickAction>(null);
   const [nextShippingDate, setNextShippingDate] = useState<string | null>(null);
   const [orderWindowCloseDate, setOrderWindowCloseDate] = useState<string | null>(null);
   const [showLoadMore, setShowLoadMore] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [lastKey, setLastKey] = useState<string | null>(null);
-
-  // Auto-rotate banners
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentBanner((prev) => (prev + 1) % staticBanners.length);
-    }, 4000);
-    return () => clearInterval(interval);
-  }, []);
 
   useEffect(() => {
     loadData();
@@ -244,7 +199,7 @@ export default function HomePage() {
       <motion.header
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="sticky top-0 z-40 bg-gradient-to-r from-slate-900 via-emerald-900 to-slate-900 px-4 pt-4 pb-4 safe-top shadow-lg"
+        className="sticky top-0 z-40 bg-gradient-to-r from-slate-900 via-emerald-900 to-slate-900 px-4 pt-3 pb-3 safe-top shadow-lg"
       >
         {/* Decorative elements */}
         <div className="absolute inset-0 overflow-hidden">
@@ -254,9 +209,9 @@ export default function HomePage() {
         </div>
 
         <div className="relative z-10">
-          <div className="flex items-center justify-between mb-4">
-            <motion.div 
-              className="flex items-center gap-3"
+          <div className="flex items-center justify-between mb-3">
+            <motion.div
+              className="flex items-center gap-2"
               whileHover={{ scale: 1.02 }}
               transition={{ type: 'spring', stiffness: 400 }}
             >
@@ -266,10 +221,10 @@ export default function HomePage() {
                 transition={{ duration: 0.5 }}
               >
                 <div className="absolute inset-0 bg-white/20 rounded-xl blur-md" />
-                <img 
-                  src={logo} 
-                  alt="Saaga Online" 
-                  className="relative w-12 h-12 rounded-xl object-contain aspect-square ring-2 ring-white/30"
+                <img
+                  src={logo}
+                  alt="Saaga Online"
+                  className="relative w-9 h-9 rounded-lg object-contain aspect-square ring-2 ring-white/30"
                 />
               </motion.div>
               <div>
@@ -296,152 +251,33 @@ export default function HomePage() {
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mx-4 mt-3 p-3 bg-gradient-to-r from-teal/15 via-primary/10 to-teal/15 border border-teal/30 rounded-xl"
+          className="mx-4 mt-2 p-2.5 bg-gradient-to-r from-teal/15 via-primary/10 to-teal/15 border border-teal/30 rounded-xl"
         >
-          <div className="flex items-center gap-3">
-            <motion.div 
-              className="w-10 h-10 rounded-full bg-gradient-to-br from-teal to-primary flex items-center justify-center"
-              animate={{ scale: [1, 1.05, 1] }}
-              transition={{ duration: 2, repeat: Infinity }}
-            >
-              <Truck className="w-5 h-5 text-white" />
-            </motion.div>
-            <div className="flex-1">
-              <p className="text-xs text-muted-foreground">Next Delivery</p>
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-teal" />
-                <span className="font-semibold text-sm">{formatShippingDate(nextShippingDate)}</span>
-              </div>
-              {orderWindowCloseDate && (
-                <div className="flex items-center gap-1 mt-1">
-                  <Timer className="w-3 h-3 text-coral" />
-                  <span className="text-xs text-muted-foreground">
-                    Order by: <span className="font-medium text-coral">{formatShippingDate(orderWindowCloseDate)}</span>
-                  </span>
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-teal to-primary flex items-center justify-center flex-shrink-0">
+              <Truck className="w-4 h-4 text-white" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[11px] text-muted-foreground">Next Delivery:</span>
+                <div className="flex items-center gap-1">
+                  <Calendar className="w-3 h-3 text-teal" />
+                  <span className="font-semibold text-xs">{formatShippingDate(nextShippingDate)}</span>
                 </div>
-              )}
+                {orderWindowCloseDate && (
+                  <div className="flex items-center gap-1">
+                    <Timer className="w-3 h-3 text-coral" />
+                    <span className="text-[11px] text-muted-foreground">Order by: <span className="font-medium text-coral">{formatShippingDate(orderWindowCloseDate)}</span></span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </motion.div>
       )}
 
-      {/* Animated Hero Banner Carousel */}
-      <motion.section
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="px-4 mt-4"
-      >
-        <div className="relative overflow-hidden rounded-2xl shadow-lg">
-          <AnimatePresence mode="wait">
-            {(() => {
-              const banner = staticBanners[currentBanner];
-              if (!banner) return null;
-              return (
-                <motion.div
-                  key={currentBanner}
-                  initial={{ opacity: 0, x: 60 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -60 }}
-                  transition={{ duration: 0.4, ease: 'easeInOut' }}
-                  className={`relative bg-gradient-to-br ${banner.color} cursor-pointer select-none`}
-                  style={{ minHeight: '140px' }}
-                  onClick={() => setCurrentBanner((prev) => (prev + 1) % staticBanners.length)}
-                >
-                  {/* Decorative background circles */}
-                  <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                    <div className="absolute -top-10 -right-10 w-48 h-48 rounded-full bg-white/5" />
-                    <div className="absolute -bottom-8 -left-8 w-36 h-36 rounded-full bg-white/5" />
-                    <div className="absolute top-1/2 right-1/3 w-20 h-20 rounded-full bg-white/5 -translate-y-1/2" />
-                  </div>
-
-                  <div className="relative z-10 flex items-stretch p-5 gap-4">
-                    {/* Left: text content */}
-                    <div className="flex-1 flex flex-col justify-between min-w-0">
-                      <div>
-                        <motion.span
-                          initial={{ opacity: 0, y: 6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: 0.1 }}
-                          className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-white/70 mb-1.5"
-                        >
-                          <Sparkles className="w-2.5 h-2.5" />
-                          {banner.tag}
-                        </motion.span>
-                        <motion.h2
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: 0.2 }}
-                          className="text-[22px] font-extrabold text-white leading-tight tracking-tight drop-shadow-sm"
-                        >
-                          {banner.title}
-                        </motion.h2>
-                        <motion.p
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: 0.3 }}
-                          className="text-white/80 text-xs leading-snug mt-1.5 max-w-[180px]"
-                        >
-                          {banner.subtitle}
-                        </motion.p>
-                      </div>
-                      <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.4 }}
-                        className="flex items-center gap-1 mt-3 text-white/90 text-xs font-semibold"
-                      >
-                        Shop Now
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </motion.div>
-                    </div>
-
-                    {/* Right: image card */}
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.8 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ delay: 0.15, type: 'spring', stiffness: 300 }}
-                      className="flex-shrink-0 self-center"
-                    >
-                      <div className={`relative w-[104px] h-[104px] rounded-2xl ${banner.accentColor} ring-2 ${banner.ringColor} backdrop-blur-sm flex flex-col items-center justify-center gap-1 overflow-hidden`}>
-                        {/* Inner glow */}
-                        <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent rounded-2xl" />
-                        <motion.span
-                          animate={{ y: [-3, 3, -3] }}
-                          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-                          className="text-5xl relative z-10 drop-shadow-lg"
-                        >
-                          {banner.icon}
-                        </motion.span>
-                        <span className="text-base relative z-10 opacity-70">{banner.decorIcon}</span>
-                        {/* Corner dot accent */}
-                        <span className={`absolute top-2 right-2 w-2 h-2 rounded-full ${banner.dotColor} opacity-80`} />
-                        <span className={`absolute bottom-2 left-2 w-1.5 h-1.5 rounded-full ${banner.dotColor} opacity-50`} />
-                      </div>
-                    </motion.div>
-                  </div>
-
-                  {/* Bottom indicator strip */}
-                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-white/10" />
-                </motion.div>
-              );
-            })()}
-          </AnimatePresence>
-
-          {/* Banner indicators */}
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
-            {staticBanners.map((_, idx) => (
-              <motion.button
-                key={idx}
-                onClick={(e) => { e.stopPropagation(); setCurrentBanner(idx); }}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  idx === currentBanner ? 'w-5 bg-white' : 'w-1.5 bg-white/40'
-                }`}
-                whileHover={{ scale: 1.2 }}
-              />
-            ))}
-          </div>
-        </div>
-      </motion.section>
+      {/* Promo Banner - First 100 customers offer */}
+      <PromoBanner onShopNow={() => navigate('/categories')} />
 
       {/* Quick Actions - Vibrant */}
       <motion.section

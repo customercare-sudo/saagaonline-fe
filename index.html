@@ -30,11 +30,30 @@
     <script>
       // Polyfill for Node.js globals needed by amazon-cognito-identity-js
       window.global = window;
+
+      // Reload when a new service worker takes control (fixes stale-cache blank page)
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          window.location.reload();
+        });
+      }
     </script>
   </head>
 
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // If main bundle fails (stale SW serving 404'd assets), force a clean reload
+      window.addEventListener('error', function (e) {
+        if (e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK')) {
+          var key = 'sw_reload_attempted';
+          if (!sessionStorage.getItem(key)) {
+            sessionStorage.setItem(key, '1');
+            window.location.reload(true);
+          }
+        }
+      }, true);
+    </script>
   </body>
 </html>

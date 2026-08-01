@@ -28,6 +28,7 @@ export function AddressCard({
       className={cn(
         'relative bg-card rounded-2xl p-4 shadow-card transition-all duration-200',
         selectable && 'cursor-pointer hover:shadow-elevated',
+        selectable && !isSelected && 'border-2 border-dashed border-border',
         isSelected && 'ring-2 ring-primary'
       )}
     >

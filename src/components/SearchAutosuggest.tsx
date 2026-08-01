@@ -39,14 +39,10 @@ export function SearchAutosuggest({ onSearch, className }: SearchAutosuggestProp
     const debounce = setTimeout(async () => {
       setIsLoading(true);
       try {
-        const res = await productsApi.search(query.trim(), 8);
-        const products = res.products || [];
+        const products = await productsApi.searchLocal(query.trim(), 8);
         setSuggestions(products);
-        if (products.length > 0) {
-          setIsOpen(true);
-        }
-      } catch (error) {
-        console.error('Search failed:', error);
+        if (products.length > 0) setIsOpen(true);
+      } catch {
         setSuggestions([]);
       } finally {
         setIsLoading(false);

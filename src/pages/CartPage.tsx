@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { ShoppingCart, Trash2, ArrowRight, AlertCircle } from 'lucide-react';
 
-const MIN_ORDER_AMOUNT = 100;
+const MIN_ORDER_AMOUNT = 2;
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { CartItem } from '@/components/CartItem';
@@ -74,7 +74,7 @@ export default function CartPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-56">
+    <div className="min-h-screen bg-background pb-80">
       <PageHeader
         title="Cart"
         subtitle={`${itemCount} item${itemCount !== 1 ? 's' : ''}`}
