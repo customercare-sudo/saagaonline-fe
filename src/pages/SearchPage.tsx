@@ -16,6 +16,7 @@ export default function SearchPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [suggestions, setSuggestions] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isSuggestLoading, setIsSuggestLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -25,6 +26,8 @@ export default function SearchPage() {
     if (initialQuery) {
       handleSearch(initialQuery);
     }
+    // warm the full-catalog cache immediately so typing doesn't hit a cold multi-second fetch
+    productsApi.getAllCached().catch(() => {});
   }, []);
 
   // Handle click outside to close suggestions
@@ -47,12 +50,15 @@ export default function SearchPage() {
     }
 
     const debounce = setTimeout(async () => {
+      setIsSuggestLoading(true);
       try {
         const productSuggestions = await productsApi.searchLocal(query.trim(), 8);
         setSuggestions(productSuggestions);
         if (productSuggestions.length > 0) setShowSuggestions(true);
       } catch {
         setSuggestions([]);
+      } finally {
+        setIsSuggestLoading(false);
       }
     }, 200);
 
@@ -97,40 +103,54 @@ export default function SearchPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
       {/* Search Header */}
       <motion.header
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="sticky top-0 z-40 bg-background/95 backdrop-blur-xl px-4 py-4 safe-top"
+        className="sticky top-0 z-40 safe-top"
       >
         <div ref={containerRef} className="relative">
-          <form onSubmit={handleSubmit} className="relative flex gap-2">
-            <div className="relative flex-1">
-              <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-              <Input
-                ref={inputRef}
-                placeholder="Search products..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onFocus={() => suggestions.length > 0 && !hasSearched && setShowSuggestions(true)}
-                className="pl-12 pr-10 bg-secondary/50 border-0"
-                autoFocus
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={clearSearch}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              )}
-            </div>
-            <Button type="submit" disabled={!query.trim()}>
-              Search
-            </Button>
-          </form>
+          {/* v3-header's overflow:hidden (for the decorative gradient) must not wrap
+              the dropdown below, or it clips it — so this box only contains the form. */}
+          <div className="v3-header px-4 py-4">
+            <form onSubmit={handleSubmit} className="relative flex gap-2">
+              <div className="relative flex-1">
+                <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#8FB6B0]" />
+                <Input
+                  ref={inputRef}
+                  placeholder="Search products..."
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onFocus={() => suggestions.length > 0 && !hasSearched && setShowSuggestions(true)}
+                  className="pl-12 pr-10 bg-white/10 border-0 text-white placeholder:text-[#8FB6B0] focus-visible:ring-[#4FE3AE]"
+                  autoFocus
+                />
+                {isSuggestLoading && !hasSearched && (
+                  <div className="absolute right-10 top-1/2 -translate-y-1/2">
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  </div>
+                )}
+                {query && (
+                  <button
+                    type="button"
+                    onClick={clearSearch}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8FB6B0] hover:text-white"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+              <Button
+                type="submit"
+                disabled={!query.trim()}
+                className="text-[#04241E] font-semibold hover:opacity-90 disabled:opacity-40"
+                style={{ background: 'linear-gradient(140deg,#0FB981,#4FE3AE)' }}
+              >
+                Search
+              </Button>
+            </form>
+          </div>
 
           {/* Autosuggest Dropdown */}
           <AnimatePresence>
@@ -139,10 +159,10 @@ export default function SearchPage() {
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                className="absolute top-full left-0 right-0 mt-2 bg-card rounded-xl shadow-lg border border-border overflow-hidden z-50"
+                className="v3-card absolute top-full left-4 right-4 mt-2 overflow-hidden z-50"
               >
                 <div className="p-2">
-                  <p className="text-xs text-muted-foreground px-2 py-1 flex items-center gap-1">
+                  <p className="text-xs text-[#6D8F89] px-2 py-1 flex items-center gap-1">
                     <TrendingUp className="w-3 h-3" />
                     Suggestions
                   </p>
@@ -150,31 +170,31 @@ export default function SearchPage() {
                     <button
                       key={product.id}
                       onClick={() => handleSuggestionClick(product)}
-                      className="w-full flex items-center gap-3 p-2 hover:bg-secondary/50 rounded-lg transition-colors text-left"
+                      className="w-full flex items-center gap-3 p-2 hover:bg-[#0FB981]/10 rounded-lg transition-colors text-left"
                     >
-                      <div className="w-10 h-10 rounded-lg bg-secondary overflow-hidden flex-shrink-0">
+                      <div className="w-10 h-10 rounded-lg bg-[#F4F8F7] overflow-hidden flex-shrink-0">
                         {product.imageUrl ? (
                           <img src={product.imageUrl} alt="" className="w-full h-full object-cover" />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">
+                          <div className="w-full h-full flex items-center justify-center text-xs text-[#6D8F89]">
                             No img
                           </div>
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{product.name}</p>
-                        <p className="text-xs text-muted-foreground">${product.price.toFixed(2)}</p>
+                        <p className="text-sm font-medium truncate text-[#07302A]">{product.name}</p>
+                        <p className="text-xs font-mono-v3 text-[#6D8F89]">${product.price.toFixed(2)}</p>
                       </div>
                     </button>
                   ))}
                 </div>
-                <div className="border-t border-border p-2">
+                <div className="border-t border-[rgba(7,48,42,.07)] p-2">
                   <button
                     onClick={() => {
                       setShowSuggestions(false);
                       handleSearch(query);
                     }}
-                    className="w-full text-sm text-primary font-medium py-2 hover:bg-primary/10 rounded-lg transition-colors"
+                    className="w-full text-sm text-[#0FB981] font-medium py-2 hover:bg-[#0FB981]/10 rounded-lg transition-colors"
                   >
                     See all results for "{query}"
                   </button>
@@ -196,7 +216,7 @@ export default function SearchPage() {
         ) : hasSearched ? (
           products.length > 0 ? (
             <>
-              <p className="text-sm text-muted-foreground mb-4">
+              <p className="font-mono-v3 text-sm text-[#6D8F89] mb-4">
                 {products.length} result{products.length !== 1 ? 's' : ''} for "{searchParams.get('q')}"
               </p>
               <motion.div
@@ -219,11 +239,11 @@ export default function SearchPage() {
               animate={{ opacity: 1, y: 0 }}
               className="flex flex-col items-center justify-center py-20 text-center"
             >
-              <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-4">
-                <SearchIcon className="w-10 h-10 text-muted-foreground" />
+              <div className="w-24 h-24 rounded-full flex items-center justify-center mb-4" style={{ background: 'rgba(15,185,129,.1)' }}>
+                <SearchIcon className="w-10 h-10 text-[#0FB981]" />
               </div>
-              <h3 className="font-semibold text-lg mb-2">No results found</h3>
-              <p className="text-muted-foreground text-sm max-w-xs">
+              <h3 className="font-display font-semibold text-lg mb-2 text-[#07302A]">No results found</h3>
+              <p className="text-[#6D8F89] text-sm max-w-xs">
                 We couldn't find any products matching "{searchParams.get('q')}". Try a different search term.
               </p>
             </motion.div>
@@ -234,11 +254,11 @@ export default function SearchPage() {
             animate={{ opacity: 1, y: 0 }}
             className="flex flex-col items-center justify-center py-20 text-center"
           >
-            <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-4">
-              <SearchIcon className="w-10 h-10 text-muted-foreground" />
+            <div className="w-24 h-24 rounded-full flex items-center justify-center mb-4" style={{ background: 'rgba(15,185,129,.1)' }}>
+              <SearchIcon className="w-10 h-10 text-[#0FB981]" />
             </div>
-            <h3 className="font-semibold text-lg mb-2">Search for products</h3>
-            <p className="text-muted-foreground text-sm max-w-xs">
+            <h3 className="font-display font-semibold text-lg mb-2 text-[#07302A]">Search for products</h3>
+            <p className="text-[#6D8F89] text-sm max-w-xs">
               Find your favorite groceries by searching for product names, brands, or categories.
             </p>
           </motion.div>

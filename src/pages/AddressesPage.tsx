@@ -49,7 +49,7 @@ export default function AddressesPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background pb-24">
+      <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
         <PageHeader title="My Addresses" showBack />
         <PageLoader />
       </div>
@@ -57,7 +57,7 @@ export default function AddressesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
       <PageHeader
         title="My Addresses"
         showBack
@@ -75,11 +75,11 @@ export default function AddressesPage() {
             animate={{ opacity: 1, y: 0 }}
             className="flex flex-col items-center justify-center py-16 text-center"
           >
-            <div className="w-20 h-20 rounded-full bg-secondary flex items-center justify-center mb-4">
-              <MapPin className="w-8 h-8 text-muted-foreground" />
+            <div className="w-20 h-20 rounded-full flex items-center justify-center mb-4" style={{ background: 'rgba(15,185,129,.1)' }}>
+              <MapPin className="w-8 h-8 text-[#0FB981]" />
             </div>
-            <h3 className="font-semibold mb-2">No addresses saved</h3>
-            <p className="text-muted-foreground text-sm mb-4">Add an address for faster checkout</p>
+            <h3 className="font-display font-semibold mb-2 text-[#07302A]">No addresses saved</h3>
+            <p className="text-[#6D8F89] text-sm mb-4">Add an address for faster checkout</p>
             <Button onClick={() => navigate('/addresses/new')}>
               <Plus className="w-4 h-4 mr-2" />
               Add Address

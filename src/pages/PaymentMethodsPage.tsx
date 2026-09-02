@@ -81,7 +81,7 @@ export default function PaymentMethodsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
       <PageHeader title="Payment Methods" showBack />
 
       <div className="p-4 space-y-4">
@@ -91,11 +91,11 @@ export default function PaymentMethodsPage() {
             animate={{ opacity: 1, y: 0 }}
             className="text-center py-12"
           >
-            <div className="w-16 h-16 rounded-full bg-secondary flex items-center justify-center mx-auto mb-4">
-              <CreditCard className="w-8 h-8 text-muted-foreground" />
+            <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: 'rgba(15,185,129,.1)' }}>
+              <CreditCard className="w-8 h-8 text-[#0FB981]" />
             </div>
-            <h3 className="font-semibold text-lg mb-2">No payment methods</h3>
-            <p className="text-muted-foreground text-sm mb-6">
+            <h3 className="font-display font-semibold text-lg mb-2 text-[#07302A]">No payment methods</h3>
+            <p className="text-[#6D8F89] text-sm mb-6">
               Add a payment method to make checkout faster
             </p>
           </motion.div>
@@ -106,22 +106,22 @@ export default function PaymentMethodsPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.1 }}
-              className="bg-card rounded-2xl p-4 shadow-card"
+              className="v3-card p-4"
             >
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <CreditCard className="w-6 h-6 text-primary" />
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: 'rgba(15,185,129,.1)' }}>
+                  <CreditCard className="w-6 h-6 text-[#0FB981]" />
                 </div>
                 <div className="flex-1">
-                  <p className="font-semibold">
+                  <p className="font-semibold text-[#07302A]">
                     {pm.brand} •••• {pm.last4}
                   </p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-[#6D8F89]">
                     Expires {pm.expiryMonth}/{pm.expiryYear}
                   </p>
                 </div>
                 {pm.isDefault && (
-                  <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded-full">
+                  <span className="text-xs px-2 py-1 rounded-full" style={{ background: 'rgba(15,185,129,.1)', color: '#0FB981' }}>
                     Default
                   </span>
                 )}

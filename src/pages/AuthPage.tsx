@@ -186,21 +186,21 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen flex flex-col" style={{ background: 'var(--sheet)' }}>
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="pt-12 pb-8 px-6 text-center gradient-hero"
+        className="pt-12 pb-8 px-6 text-center v3-header"
       >
-        <motion.img 
-          src={logo} 
-          alt="Saaga Online" 
+        <motion.img
+          src={logo}
+          alt="Saaga Online"
           className="w-20 h-20 rounded-2xl object-contain bg-white mx-auto mb-4 shadow-glow"
           whileHover={{ scale: 1.05 }}
         />
-        <h1 className="text-2xl font-bold mb-1">{getTitle()}</h1>
-        <p className="text-muted-foreground">{getSubtitle()}</p>
+        <h1 className="text-2xl font-display font-bold mb-1 text-white">{getTitle()}</h1>
+        <p className="text-white/70">{getSubtitle()}</p>
       </motion.div>
 
       {/* Form */}
@@ -213,9 +213,9 @@ export default function AuthPage() {
         {mode === 'signin' && (
           <form onSubmit={handleSignIn} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email" className="text-[#07302A]">Email</Label>
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6D8F89]" />
                 <Input
                   id="email"
                   type="email"
@@ -228,9 +228,9 @@ export default function AuthPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password" className="text-[#07302A]">Password</Label>
               <div className="relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6D8F89]" />
                 <Input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
@@ -242,7 +242,7 @@ export default function AuthPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[#6D8F89] hover:text-[#07302A]"
                 >
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
@@ -253,7 +253,7 @@ export default function AuthPage() {
               <button
                 type="button"
                 onClick={() => setMode('forgot')}
-                className="text-sm text-primary font-medium hover:underline"
+                className="text-sm text-[#0FB981] font-medium hover:underline"
               >
                 Forgot password?
               </button>
@@ -263,12 +263,12 @@ export default function AuthPage() {
               {isLoading ? 'Signing in...' : 'Sign In'}
             </Button>
 
-            <p className="text-center text-sm text-muted-foreground">
+            <p className="text-center text-sm text-[#6D8F89]">
               Don't have an account?{' '}
               <button
                 type="button"
                 onClick={() => setMode('signup')}
-                className="text-primary font-semibold hover:underline"
+                className="text-[#0FB981] font-semibold hover:underline"
               >
                 Sign Up
               </button>
@@ -279,9 +279,9 @@ export default function AuthPage() {
         {mode === 'signup' && (
           <form onSubmit={handleSignUp} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
+              <Label htmlFor="name" className="text-[#07302A]">Full Name</Label>
               <div className="relative">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6D8F89]" />
                 <Input
                   id="name"
                   type="text"
@@ -294,9 +294,9 @@ export default function AuthPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email" className="text-[#07302A]">Email</Label>
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6D8F89]" />
                 <Input
                   id="email"
                   type="email"
@@ -309,9 +309,9 @@ export default function AuthPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="phone">Phone (Optional)</Label>
+              <Label htmlFor="phone" className="text-[#07302A]">Phone (Optional)</Label>
               <div className="relative">
-                <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6D8F89]" />
                 <Input
                   id="phone"
                   type="tel"
@@ -324,9 +324,9 @@ export default function AuthPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password" className="text-[#07302A]">Password</Label>
               <div className="relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6D8F89]" />
                 <Input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
@@ -338,24 +338,24 @@ export default function AuthPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[#6D8F89] hover:text-[#07302A]"
                 >
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
-              <p className="text-xs text-muted-foreground">Must be at least 8 characters</p>
+              <p className="text-xs text-[#6D8F89]">Must be at least 8 characters</p>
             </div>
 
             <Button type="submit" size="xl" className="w-full" disabled={isLoading}>
               {isLoading ? 'Creating account...' : 'Create Account'}
             </Button>
 
-            <p className="text-center text-sm text-muted-foreground">
+            <p className="text-center text-sm text-[#6D8F89]">
               Already have an account?{' '}
               <button
                 type="button"
                 onClick={() => setMode('signin')}
-                className="text-primary font-semibold hover:underline"
+                className="text-[#0FB981] font-semibold hover:underline"
               >
                 Sign In
               </button>
@@ -365,12 +365,12 @@ export default function AuthPage() {
 
         {mode === 'confirm' && (
           <form onSubmit={handleConfirm} className="space-y-4">
-            <p className="text-center text-sm text-muted-foreground mb-6">
+            <p className="text-center text-sm text-[#6D8F89] mb-6">
               We've sent a confirmation code to <strong>{pendingEmail}</strong>
             </p>
 
             <div className="space-y-2">
-              <Label htmlFor="code">Confirmation Code</Label>
+              <Label htmlFor="code" className="text-[#07302A]">Confirmation Code</Label>
               <Input
                 id="code"
                 type="text"
@@ -386,23 +386,23 @@ export default function AuthPage() {
               {isLoading ? 'Confirming...' : 'Confirm Email'}
             </Button>
 
-            <p className="text-center text-sm text-muted-foreground">
+            <p className="text-center text-sm text-[#6D8F89]">
               Didn't receive the code?{' '}
               <button 
                 type="button" 
                 onClick={handleResendCode}
                 disabled={isLoading}
-                className="text-primary font-semibold hover:underline"
+                className="text-[#0FB981] font-semibold hover:underline"
               >
                 Resend
               </button>
             </p>
 
-            <p className="text-center text-sm text-muted-foreground">
+            <p className="text-center text-sm text-[#6D8F89]">
               <button
                 type="button"
                 onClick={() => setMode('signin')}
-                className="text-primary font-semibold hover:underline"
+                className="text-[#0FB981] font-semibold hover:underline"
               >
                 Back to Sign In
               </button>
@@ -413,9 +413,9 @@ export default function AuthPage() {
         {mode === 'forgot' && (
           <form onSubmit={handleForgotPassword} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email" className="text-[#07302A]">Email</Label>
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6D8F89]" />
                 <Input
                   id="email"
                   type="email"
@@ -431,12 +431,12 @@ export default function AuthPage() {
               {isLoading ? 'Sending...' : 'Send Reset Code'}
             </Button>
 
-            <p className="text-center text-sm text-muted-foreground">
+            <p className="text-center text-sm text-[#6D8F89]">
               Remember your password?{' '}
               <button
                 type="button"
                 onClick={() => setMode('signin')}
-                className="text-primary font-semibold hover:underline"
+                className="text-[#0FB981] font-semibold hover:underline"
               >
                 Sign In
               </button>
@@ -446,14 +446,14 @@ export default function AuthPage() {
 
         {mode === 'resetPassword' && (
           <form onSubmit={handleResetPassword} className="space-y-4">
-            <p className="text-center text-sm text-muted-foreground mb-6">
+            <p className="text-center text-sm text-[#6D8F89] mb-6">
               We've sent a reset code to <strong>{pendingEmail}</strong>
             </p>
 
             <div className="space-y-2">
-              <Label htmlFor="resetCode">Reset Code</Label>
+              <Label htmlFor="resetCode" className="text-[#07302A]">Reset Code</Label>
               <div className="relative">
-                <KeyRound className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <KeyRound className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6D8F89]" />
                 <Input
                   id="resetCode"
                   type="text"
@@ -467,9 +467,9 @@ export default function AuthPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="newPassword">New Password</Label>
+              <Label htmlFor="newPassword" className="text-[#07302A]">New Password</Label>
               <div className="relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6D8F89]" />
                 <Input
                   id="newPassword"
                   type={showPassword ? 'text' : 'password'}
@@ -481,23 +481,23 @@ export default function AuthPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[#6D8F89] hover:text-[#07302A]"
                 >
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
-              <p className="text-xs text-muted-foreground">Must be at least 8 characters</p>
+              <p className="text-xs text-[#6D8F89]">Must be at least 8 characters</p>
             </div>
 
             <Button type="submit" size="xl" className="w-full" disabled={isLoading}>
               {isLoading ? 'Resetting...' : 'Reset Password'}
             </Button>
 
-            <p className="text-center text-sm text-muted-foreground">
+            <p className="text-center text-sm text-[#6D8F89]">
               <button
                 type="button"
                 onClick={() => setMode('signin')}
-                className="text-primary font-semibold hover:underline"
+                className="text-[#0FB981] font-semibold hover:underline"
               >
                 Back to Sign In
               </button>
@@ -510,7 +510,7 @@ export default function AuthPage() {
       <div className="p-6 pt-0">
         <button
           onClick={() => navigate('/')}
-          className="w-full text-center text-sm text-muted-foreground hover:text-foreground"
+          className="w-full text-center text-sm text-[#6D8F89] hover:text-foreground"
         >
           Skip for now
         </button>

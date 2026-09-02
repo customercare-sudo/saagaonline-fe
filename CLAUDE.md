@@ -5,6 +5,18 @@ Live site: **shop.saagaonline.com** (AWS Amplify app ID: `d3pnp214jcxu68`, branc
 
 ---
 
+## Current Status (as of 2026-08-07)
+
+- **Live on production (Amplify job 50, SUCCEED):** all three search bugs below are fixed and verified live — see Known Issues #14 and #15.
+  - Job 48: cache-stampede race condition fix (`getAllCached()` in-flight-promise dedup).
+  - Job 49: cold-cache prefetch + loading spinner (`HomePage.tsx`, `SearchPage.tsx`).
+  - Job 50: dropdown-clipping fix — the actual root cause of "search dropdown hidden/behind" (`SearchPage.tsx` restructured so `v3-header`'s `overflow: hidden` no longer clips the dropdown).
+- **Not yet committed to git** — all of the above was deployed straight to Amplify via zip upload (per this project's no-webhook workflow); nothing has been committed. `git status` currently shows all these files modified/untracked. Commit only if/when explicitly asked.
+- **Outstanding, not yet actioned:** `lambda-env-orders.json` in the repo root contains a live plaintext `STRIPE_SECRET_KEY`. Should be removed/relocated outside the repo — flagged but no instruction yet to act on it.
+- Untracked cruft in repo root from past sessions (zip bundles, `failedpay.jpg`, etc.) — not cleaned up, not blocking anything.
+
+---
+
 ## Development
 
 ```bash
@@ -156,9 +168,9 @@ The backend `/products/search?q=` API matches on **category name**, not product 
 
 **Fix:** Backend search is bypassed entirely. `productsApi.searchLocal()` in `api.ts`:
 1. Fetches all products via paginated `getAll()` (500/page, up to 20 pages)
-2. Caches results in memory for 5 minutes
+2. Caches results in memory for 5 minutes — `getAllCached()` also caches the **in-flight promise** (`_allProductsInflight`), not just the resolved value, so concurrent callers (e.g. debounced autosuggest + explicit search submit) share one fetch instead of each triggering a full paginated re-fetch (see Known Issue #14)
 3. Returns name matches first, then brand/description/tag matches
-Both `SearchPage.tsx` and `SearchAutosuggest.tsx` use `searchLocal` exclusively.
+Both `SearchPage.tsx` and `SearchAutosuggest.tsx` use `searchLocal` exclusively. `HomePage.tsx` and `SearchPage.tsx` both call `productsApi.getAllCached()` on mount to prefetch/warm the cache, so the first search of a session doesn't hit a cold multi-second fetch (see Known Issue #15).
 
 ---
 
@@ -262,6 +274,20 @@ foreach ($fn in @("createOrder","getOrders","getOrderById","cancelOrder","update
     aws lambda update-function-code --function-name "saaga-online-api-dev-$fn" --zip-file $zip
 }
 ```
+
+### 14. Search race condition — duplicate catalog fetches on quick search
+**Symptom:** Searching quickly (typing fast + hitting Enter/Search before autosuggest resolves) roughly doubled network round-trips — each full paginated catalog fetch (4 pages of 500) ran twice.
+**Root cause:** `getAllCached()` in `src/lib/api.ts` only cached the *resolved* array, not the in-flight promise. Two concurrent callers (the debounced autosuggest effect and the explicit search-submit handler) each independently started a full paginated fetch before either resolved.
+**Fix:** Added `_allProductsInflight` — a module-level in-flight-promise cache alongside the resolved-value cache, so concurrent callers await the same fetch instead of starting their own. Deployed as Amplify job 48. Verified via CDP network capture (one GET+OPTIONS pair per catalog page, no duplicates) both locally and on production.
+
+### 15. Search suggestions dropdown invisible/clipped ("hidden behind" something)
+**Symptom:** Typing in the `/search` page search bar — the autosuggest dropdown never appeared to the user, or appeared to be hidden behind the header.
+**Two distinct causes found (both fixed together):**
+1. **Cold-cache latency + no loading feedback:** `getAllCached()` needs to sequentially fetch 3–4 pages on a cold cache (first search of a session), taking several seconds, and `SearchPage.tsx` had no loading indicator for the suggestion fetch (unlike `SearchAutosuggest.tsx`, which already had a spinner). Users saw nothing happen and assumed it was broken.
+   **Fix:** `HomePage.tsx` and `SearchPage.tsx` now call `productsApi.getAllCached()` on mount to prefetch/warm the cache; `SearchPage.tsx` also got a visible spinner next to the search input while suggestions are loading. Deployed as Amplify job 49.
+2. **Real clipping bug (the actual "hidden behind" cause):** `.v3-header` (`src/index.css`) has `overflow: hidden` for its decorative gradient. In `SearchPage.tsx` the dropdown was nested *inside* that same `v3-header` element, so it rendered in the DOM (passed DOM-presence checks) but was visually clipped by the header's own box — invisible even though "working." `SearchAutosuggest.tsx` on the homepage never hit this because it isn't placed inside a `v3-header` box there.
+   **Fix in `SearchPage.tsx`:** restructured so `v3-header`'s overflow-hidden box wraps only the search form; the dropdown now lives in the outer (non-clipping) `relative` container (which still wraps both so the existing click-outside handler keeps working), positioned `absolute top-full left-4 right-4`. Deployed as Amplify job 50.
+**Lesson:** DOM-presence checks (`document.querySelectorAll('.v3-card').length`) are not sufficient to verify a dropdown/overlay is actually visible — always confirm with an actual screenshot when debugging "invisible" UI, since clipping/stacking bugs pass presence checks but fail visually.
 
 ---
 

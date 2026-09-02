@@ -44,7 +44,7 @@ const statusIcons: Record<string, typeof Package> = {
 const statusColors: Record<string, string> = {
   pending: 'text-warning bg-warning/10',
   processing: 'text-info bg-info/10',
-  shipped: 'text-primary bg-primary/10',
+  shipped: 'text-[#0FB981] bg-[#0FB981]/10',
   delivered: 'text-success bg-success/10',
   cancelled: 'text-destructive bg-destructive/10',
 };
@@ -110,29 +110,29 @@ export function NotificationSheet() {
       </SheetTrigger>
       <SheetContent side="right" className="w-[340px] sm:w-[400px]">
         <SheetHeader>
-          <SheetTitle className="flex items-center gap-2">
-            <Bell className="w-5 h-5 text-primary" />
+          <SheetTitle className="flex items-center gap-2 font-display text-[#07302A]">
+            <Bell className="w-5 h-5 text-[#0FB981]" />
             Notifications
           </SheetTitle>
         </SheetHeader>
-        
+
         <ScrollArea className="h-[calc(100vh-100px)] mt-4">
           {!isAuthenticated ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
-              <Bell className="w-12 h-12 text-muted-foreground mb-4" />
-              <p className="text-muted-foreground text-sm">Sign in to view notifications</p>
+              <Bell className="w-12 h-12 text-[#6D8F89] mb-4" />
+              <p className="text-[#6D8F89] text-sm">Sign in to view notifications</p>
               <Button className="mt-4" onClick={() => { setIsOpen(false); navigate('/auth'); }}>
                 Sign In
               </Button>
             </div>
           ) : isLoading ? (
             <div className="flex items-center justify-center py-12">
-              <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+              <div className="w-6 h-6 border-2 border-[#0FB981] border-t-transparent rounded-full animate-spin" />
             </div>
           ) : notifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
-              <Bell className="w-12 h-12 text-muted-foreground mb-4" />
-              <p className="text-muted-foreground text-sm">No notifications yet</p>
+              <Bell className="w-12 h-12 text-[#6D8F89] mb-4" />
+              <p className="text-[#6D8F89] text-sm">No notifications yet</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -148,16 +148,16 @@ export function NotificationSheet() {
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: index * 0.05 }}
                       onClick={() => handleNotificationClick(notification)}
-                      className="p-3 bg-card rounded-xl border border-border cursor-pointer hover:bg-secondary/50 transition-colors"
+                      className="p-3 v3-card cursor-pointer hover:bg-[#0FB981]/5 transition-colors"
                     >
                       <div className="flex items-start gap-3">
                         <div className={`w-10 h-10 rounded-full flex items-center justify-center ${colorClass}`}>
                           <StatusIcon className="w-5 h-5" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium">Order #{notification.orderNumber}</p>
-                          <p className="text-xs text-muted-foreground mt-0.5">{notification.message}</p>
-                          <p className="text-xs text-muted-foreground mt-1">
+                          <p className="text-sm font-medium text-[#07302A]">Order #{notification.orderNumber}</p>
+                          <p className="text-xs text-[#6D8F89] mt-0.5">{notification.message}</p>
+                          <p className="text-xs text-[#6D8F89] mt-1 font-mono-v3">
                             {format(new Date(notification.createdAt), 'MMM d, h:mm a')}
                           </p>
                         </div>

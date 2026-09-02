@@ -26,11 +26,11 @@ const faqItems = [
       },
       {
         q: 'Can I cancel my order?',
-        a: 'Yes, orders can be cancelled if the status has not changed from "Pending". Go to your order details and tap the "Cancel Order" button if available. Once the order status changes to "Processing" or later, cancellation may not be possible.',
+        a: 'Orders can only be cancelled while the status is still "Pending". Please call or contact our customer care team to request cancellation — once the order status changes to "Processing" or later, cancellation may not be possible.',
       },
       {
         q: 'How do I cancel my order?',
-        a: 'To cancel an order: 1) Go to "My Orders" from your profile, 2) Find the order you want to cancel, 3) Tap on it to view details, 4) If the "Cancel Order" button is visible, tap it to cancel. Note: You can only cancel orders that are still in "Pending" status.',
+        a: 'To cancel an order, call us or contact customer care while the order status is still "Pending". Our team will confirm the cancellation with you directly.',
       },
     ],
   },
@@ -147,7 +147,7 @@ export default function SupportPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
       <PageHeader title="Help & Support" showBack />
 
       <div className="p-4 space-y-6">
@@ -158,22 +158,22 @@ export default function SupportPage() {
           className="grid grid-cols-2 gap-3"
         >
           <a
-            href="tel:+6512345678"
-            className="bg-card rounded-2xl p-4 shadow-card flex flex-col items-center gap-2 hover:bg-secondary/50 transition-colors"
+            href="tel:+6589672918"
+            className="v3-card p-4 flex flex-col items-center gap-2 hover:bg-[#0FB981]/5 transition-colors"
           >
-            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <Phone className="w-5 h-5 text-primary" />
+            <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: 'rgba(15,185,129,.1)' }}>
+              <Phone className="w-5 h-5 text-[#0FB981]" />
             </div>
-            <span className="font-medium text-sm">Call Us</span>
+            <span className="font-medium text-sm text-[#07302A]">Call Us</span>
           </a>
           <a
             href="mailto:customercare@saagaonline.com"
-            className="bg-card rounded-2xl p-4 shadow-card flex flex-col items-center gap-2 hover:bg-secondary/50 transition-colors"
+            className="v3-card p-4 flex flex-col items-center gap-2 hover:bg-[#0FB981]/5 transition-colors"
           >
-            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <Mail className="w-5 h-5 text-primary" />
+            <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: 'rgba(15,185,129,.1)' }}>
+              <Mail className="w-5 h-5 text-[#0FB981]" />
             </div>
-            <span className="font-medium text-sm">Email Us</span>
+            <span className="font-medium text-sm text-[#07302A]">Email Us</span>
           </a>
         </motion.div>
 
@@ -183,30 +183,30 @@ export default function SupportPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
         >
-          <h2 className="font-bold text-lg mb-4 flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-primary" />
+          <h2 className="font-display font-bold text-lg mb-4 flex items-center gap-2 text-[#07302A]">
+            <HelpCircle className="w-5 h-5 text-[#0FB981]" />
             Frequently Asked Questions
           </h2>
 
           {faqItems.map((category, idx) => (
             <div key={category.category} className="mb-4">
               <div className="flex items-center gap-2 mb-2">
-                <category.icon className="w-4 h-4 text-muted-foreground" />
-                <h3 className="font-semibold text-sm text-muted-foreground">
+                <category.icon className="w-4 h-4 text-[#6D8F89]" />
+                <h3 className="font-display font-semibold text-sm text-[#6D8F89]">
                   {category.category}
                 </h3>
               </div>
-              <Accordion type="single" collapsible className="bg-card rounded-xl shadow-card">
+              <Accordion type="single" collapsible className="v3-card">
                 {category.questions.map((item, qIdx) => (
                   <AccordionItem
                     key={qIdx}
                     value={`${idx}-${qIdx}`}
-                    className="border-b border-border last:border-b-0"
+                    className="border-b border-[rgba(7,48,42,.07)] last:border-b-0"
                   >
-                    <AccordionTrigger className="px-4 py-3 text-left text-sm hover:no-underline">
+                    <AccordionTrigger className="px-4 py-3 text-left text-sm text-[#07302A] hover:no-underline">
                       {item.q}
                     </AccordionTrigger>
-                    <AccordionContent className="px-4 pb-3 text-sm text-muted-foreground">
+                    <AccordionContent className="px-4 pb-3 text-sm text-[#6D8F89]">
                       {item.a}
                     </AccordionContent>
                   </AccordionItem>
@@ -221,16 +221,16 @@ export default function SupportPage() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="bg-card rounded-2xl p-4 shadow-card"
+          className="v3-card p-4"
         >
-          <h2 className="font-bold text-lg mb-4 flex items-center gap-2">
-            <MessageCircle className="w-5 h-5 text-primary" />
+          <h2 className="font-display font-bold text-lg mb-4 flex items-center gap-2 text-[#07302A]">
+            <MessageCircle className="w-5 h-5 text-[#0FB981]" />
             Send us a Message
           </h2>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name" className="text-[#07302A]">Name</Label>
               <Input
                 id="name"
                 placeholder="Your name"
@@ -239,7 +239,7 @@ export default function SupportPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email" className="text-[#07302A]">Email</Label>
               <Input
                 id="email"
                 type="email"
@@ -249,7 +249,7 @@ export default function SupportPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="message">Message</Label>
+              <Label htmlFor="message" className="text-[#07302A]">Message</Label>
               <Textarea
                 id="message"
                 placeholder="How can we help you?"

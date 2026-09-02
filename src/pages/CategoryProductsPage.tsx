@@ -138,7 +138,7 @@ export default function CategoryProductsPage() {
   const decodedCategory = category ? decodeURIComponent(category) : '';
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
       <PageHeader title={decodedCategory} showBack />
 
       <div className="flex">
@@ -147,7 +147,7 @@ export default function CategoryProductsPage() {
           <motion.aside
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="w-28 sm:w-36 flex-shrink-0 bg-card border-r border-border min-h-[calc(100vh-4rem)]"
+            className="w-28 sm:w-36 flex-shrink-0 bg-white border-r border-[rgba(7,48,42,.07)] min-h-[calc(100vh-4rem)]"
           >
             <div className="sticky top-16 py-2">
               {/* All option */}
@@ -156,9 +156,10 @@ export default function CategoryProductsPage() {
                 className={cn(
                   'w-full text-left px-3 py-3 text-sm transition-all border-l-3',
                   !selectedSubcategory
-                    ? 'bg-primary/10 border-l-primary text-primary font-semibold'
-                    : 'border-l-transparent text-muted-foreground hover:bg-secondary/50'
+                    ? 'font-semibold'
+                    : 'border-l-transparent text-[#6D8F89] hover:bg-[#0FB981]/5'
                 )}
+                style={!selectedSubcategory ? { background: 'rgba(15,185,129,.1)', borderLeftColor: '#0FB981', color: '#0FB981' } : undefined}
               >
                 <div className="flex items-center justify-between">
                   <span className="truncate">All</span>
@@ -176,9 +177,10 @@ export default function CategoryProductsPage() {
                   className={cn(
                     'w-full text-left px-3 py-3 text-sm transition-all border-l-3',
                     selectedSubcategory === sub.name
-                      ? 'bg-primary/10 border-l-primary text-primary font-semibold'
-                      : 'border-l-transparent text-muted-foreground hover:bg-secondary/50'
+                      ? 'font-semibold'
+                      : 'border-l-transparent text-[#6D8F89] hover:bg-[#0FB981]/5'
                   )}
+                  style={selectedSubcategory === sub.name ? { background: 'rgba(15,185,129,.1)', borderLeftColor: '#0FB981', color: '#0FB981' } : undefined}
                 >
                   <div className="flex items-center justify-between gap-1">
                     {sub.icon && <span className="mr-1">{sub.icon}</span>}
@@ -188,7 +190,7 @@ export default function CategoryProductsPage() {
                     )}
                   </div>
                   {sub.description && (
-                    <span className="text-[10px] text-muted-foreground line-clamp-1">
+                    <span className="text-[10px] text-[#6D8F89] line-clamp-1">
                       {sub.description}
                     </span>
                   )}
@@ -214,7 +216,7 @@ export default function CategoryProductsPage() {
             </div>
           ) : products.length > 0 ? (
             <>
-              <p className="text-sm text-muted-foreground mb-3">
+              <p className="text-sm text-[#6D8F89] mb-3">
                 {products.length} product{products.length !== 1 ? 's' : ''}
                 {selectedSubcategory && ` in ${selectedSubcategory}`}
               </p>
@@ -236,7 +238,8 @@ export default function CategoryProductsPage() {
                   <button
                     onClick={() => loadProducts(true)}
                     disabled={isLoadingMore}
-                    className="px-6 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-medium disabled:opacity-50 flex items-center gap-2 mx-auto"
+                    className="px-6 py-2.5 text-white rounded-xl text-sm font-medium disabled:opacity-50 flex items-center gap-2 mx-auto"
+                    style={{ background: 'linear-gradient(140deg,#0B6E52,#0A3C63)' }}
                   >
                     {isLoadingMore ? (
                       <>
@@ -256,11 +259,11 @@ export default function CategoryProductsPage() {
               animate={{ opacity: 1, y: 0 }}
               className="flex flex-col items-center justify-center py-20 text-center"
             >
-              <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-4">
+              <div className="w-24 h-24 rounded-full flex items-center justify-center mb-4" style={{ background: 'rgba(15,185,129,.1)' }}>
                 <span className="text-4xl">📦</span>
               </div>
-              <h3 className="font-semibold text-lg mb-2">No products found</h3>
-              <p className="text-muted-foreground text-sm max-w-xs">
+              <h3 className="font-display font-semibold text-lg mb-2 text-[#07302A]">No products found</h3>
+              <p className="text-[#6D8F89] text-sm max-w-xs">
                 {selectedSubcategory
                   ? `No products in "${selectedSubcategory}" subcategory`
                   : `No products in this category`}

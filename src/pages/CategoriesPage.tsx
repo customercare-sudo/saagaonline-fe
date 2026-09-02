@@ -37,16 +37,14 @@ const categoryIcons: Record<string, string> = {
   'Uncategorized': '📦',
 };
 
-// Category gradient colors
-const categoryColors = [
-  'from-amber-500/20 to-orange-500/20 border-amber-500/30',
-  'from-emerald-500/20 to-teal-500/20 border-emerald-500/30',
-  'from-blue-500/20 to-indigo-500/20 border-blue-500/30',
-  'from-purple-500/20 to-pink-500/20 border-purple-500/30',
-  'from-rose-500/20 to-red-500/20 border-rose-500/30',
-  'from-cyan-500/20 to-sky-500/20 border-cyan-500/30',
-  'from-lime-500/20 to-green-500/20 border-lime-500/30',
-  'from-yellow-500/20 to-amber-500/20 border-yellow-500/30',
+// Category icon circle tints (v3 palette)
+const categoryTints = [
+  { bg: 'rgba(15,185,129,.1)', fg: '#0FB981' },
+  { bg: 'rgba(62,200,245,.12)', fg: '#1B7FA8' },
+  { bg: 'rgba(46,125,240,.12)', fg: '#2E7DF0' },
+  { bg: 'rgba(184,134,11,.12)', fg: '#B8860B' },
+  { bg: 'rgba(240,82,107,.12)', fg: '#F0526B' },
+  { bg: 'rgba(79,227,174,.15)', fg: '#0B6E52' },
 ];
 
 export default function CategoriesPage() {
@@ -71,7 +69,7 @@ export default function CategoriesPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background pb-24">
+      <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
         <PageHeader title="All Categories" showBack />
         <div className="flex items-center justify-center py-20">
           <LoadingSpinner />
@@ -81,7 +79,7 @@ export default function CategoriesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
       <PageHeader title="All Categories" showBack />
 
       <motion.div
@@ -90,40 +88,48 @@ export default function CategoriesPage() {
         animate="show"
         className="p-4 grid grid-cols-2 gap-3"
       >
-        {categories.map((category, index) => (
-          <motion.button
-            key={category.id}
-            variants={itemVariants}
-            whileHover={{ scale: 1.02, y: -2 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => navigate(`/category/${encodeURIComponent(category.name)}`)}
-            className={`relative overflow-hidden bg-gradient-to-br ${categoryColors[index % categoryColors.length]} border rounded-2xl p-4 text-left transition-all hover:shadow-md`}
-          >
-            {/* Icon */}
-            <div className="text-3xl mb-3">
-              {categoryIcons[category.name] || '📦'}
-            </div>
+        {categories.map((category, index) => {
+          const tint = categoryTints[index % categoryTints.length];
+          return (
+            <motion.button
+              key={category.id}
+              variants={itemVariants}
+              whileHover={{ scale: 1.02, y: -2 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => navigate(`/category/${encodeURIComponent(category.name)}`)}
+              className="v3-card relative overflow-hidden p-4 text-left transition-all hover:shadow-[0_18px_32px_-16px_rgba(7,48,42,.4)]"
+            >
+              {/* Icon */}
+              <div
+                className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl mb-3"
+                style={{ background: tint.bg }}
+              >
+                {categoryIcons[category.name] || '📦'}
+              </div>
 
-            {/* Name */}
-            <h3 className="font-semibold text-sm line-clamp-2 mb-1">
-              {category.name}
-            </h3>
+              {/* Name */}
+              <h3 className="font-display font-semibold text-sm line-clamp-2 mb-1 text-[#07302A]">
+                {category.name}
+              </h3>
 
-            {/* Product count */}
-            <p className="text-xs text-muted-foreground">
-              {category.productCount || 0} items
-            </p>
+              {/* Product count */}
+              <p className="text-xs font-mono-v3 text-[#6D8F89]">
+                {category.productCount || 0} items
+              </p>
 
-            {/* Arrow indicator */}
-            <ChevronRight className="absolute bottom-3 right-3 w-4 h-4 text-muted-foreground" />
-          </motion.button>
-        ))}
+              {/* Arrow indicator */}
+              <ChevronRight className="absolute bottom-4 right-4 w-4 h-4" style={{ color: tint.fg }} />
+            </motion.button>
+          );
+        })}
 
         {categories.length === 0 && (
           <div className="col-span-2 flex flex-col items-center justify-center py-20 text-center">
-            <Package className="w-16 h-16 text-muted-foreground mb-4" />
-            <h3 className="font-semibold text-lg mb-2">No categories found</h3>
-            <p className="text-muted-foreground text-sm">
+            <div className="w-20 h-20 rounded-full flex items-center justify-center mb-4" style={{ background: 'rgba(15,185,129,.1)' }}>
+              <Package className="w-8 h-8 text-[#0FB981]" />
+            </div>
+            <h3 className="font-display font-semibold text-lg mb-2 text-[#07302A]">No categories found</h3>
+            <p className="text-[#6D8F89] text-sm">
               Categories will appear here once added.
             </p>
           </div>

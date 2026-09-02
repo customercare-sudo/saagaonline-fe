@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { User, MapPin, Package, CreditCard, HelpCircle, LogOut, ChevronRight, Settings } from 'lucide-react';
+import { User, MapPin, Package, CreditCard, HelpCircle, LogOut, ChevronRight, Settings, Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { userApi, UserProfile } from '@/lib/api';
 
 const menuItems = [
+  { icon: Heart, label: 'My Wishlist', path: '/wishlist' },
   { icon: MapPin, label: 'My Addresses', path: '/addresses' },
   { icon: Package, label: 'My Orders', path: '/orders' },
   { icon: CreditCard, label: 'Payment Methods', path: '/payment-methods' },
@@ -47,18 +48,18 @@ export default function ProfilePage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-background pb-24">
+      <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
         <PageHeader title="Profile" />
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center justify-center px-4 py-20 text-center"
         >
-          <div className="w-24 h-24 rounded-full gradient-primary flex items-center justify-center mb-4">
-            <User className="w-10 h-10 text-primary-foreground" />
+          <div className="w-24 h-24 rounded-full flex items-center justify-center mb-4" style={{ background: 'linear-gradient(140deg,#0B6E52,#0A3C63)' }}>
+            <User className="w-10 h-10 text-white" />
           </div>
-          <h3 className="font-semibold text-lg mb-2">Welcome to Saaga</h3>
-          <p className="text-muted-foreground text-sm max-w-xs mb-6">
+          <h3 className="font-display font-semibold text-lg mb-2 text-[#07302A]">Welcome to Saaga</h3>
+          <p className="text-[#6D8F89] text-sm max-w-xs mb-6">
             Sign in to access your profile, orders, and saved addresses.
           </p>
           <div className="flex gap-3">
@@ -73,26 +74,26 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
       <PageHeader title="Profile" />
 
       {/* Profile Card */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="mx-4 mt-4 p-6 bg-card rounded-2xl shadow-card"
+        className="v3-card mx-4 mt-4 p-6"
       >
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl gradient-primary flex items-center justify-center">
-            <span className="text-2xl font-bold text-primary-foreground">
+          <div className="w-16 h-16 rounded-2xl flex items-center justify-center" style={{ background: 'linear-gradient(140deg,#0B6E52,#0A3C63)' }}>
+            <span className="text-2xl font-bold text-white">
               {(profile?.name || user?.name || 'U').charAt(0).toUpperCase()}
             </span>
           </div>
           <div className="flex-1 min-w-0">
-            <h2 className="font-bold text-lg truncate">{profile?.name || user?.name || 'User'}</h2>
-            <p className="text-sm text-muted-foreground truncate">{profile?.email || user?.email}</p>
+            <h2 className="font-display font-bold text-lg truncate text-[#07302A]">{profile?.name || user?.name || 'User'}</h2>
+            <p className="text-sm text-[#6D8F89] truncate">{profile?.email || user?.email}</p>
             {profile?.phone && (
-              <p className="text-sm text-muted-foreground">{profile.phone}</p>
+              <p className="text-sm text-[#6D8F89]">{profile.phone}</p>
             )}
           </div>
           <Button variant="ghost" size="icon" onClick={() => navigate('/profile/edit')}>
@@ -106,7 +107,7 @@ export default function ProfilePage() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.1 }}
-        className="mx-4 mt-4 bg-card rounded-2xl shadow-card overflow-hidden"
+        className="v3-card mx-4 mt-4 overflow-hidden"
       >
         {menuItems.map((item, index) => {
           const Icon = item.icon;
@@ -114,13 +115,13 @@ export default function ProfilePage() {
             <button
               key={item.path}
               onClick={() => navigate(item.path)}
-              className="w-full flex items-center gap-4 p-4 hover:bg-secondary/50 transition-colors border-b border-border last:border-b-0"
+              className="w-full flex items-center gap-4 p-4 hover:bg-[#0FB981]/5 transition-colors border-b border-[rgba(7,48,42,.07)] last:border-b-0"
             >
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                <Icon className="w-5 h-5 text-primary" />
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(15,185,129,.1)' }}>
+                <Icon className="w-5 h-5 text-[#0FB981]" />
               </div>
-              <span className="flex-1 text-left font-medium">{item.label}</span>
-              <ChevronRight className="w-5 h-5 text-muted-foreground" />
+              <span className="flex-1 text-left font-medium text-[#07302A]">{item.label}</span>
+              <ChevronRight className="w-5 h-5 text-[#6D8F89]" />
             </button>
           );
         })}
@@ -144,7 +145,7 @@ export default function ProfilePage() {
       </motion.div>
 
       {/* App Version */}
-      <p className="text-center text-xs text-muted-foreground mt-8">
+      <p className="text-center text-xs text-[#6D8F89] mt-8">
         Version 1.0.0
       </p>
     </div>

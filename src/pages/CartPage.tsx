@@ -16,18 +16,18 @@ export default function CartPage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-background pb-24">
+      <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
         <PageHeader title="Cart" />
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center justify-center px-4 py-20 text-center"
         >
-          <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-4">
-            <ShoppingCart className="w-10 h-10 text-muted-foreground" />
+          <div className="w-24 h-24 rounded-full flex items-center justify-center mb-4" style={{ background: 'rgba(15,185,129,.1)' }}>
+            <ShoppingCart className="w-10 h-10 text-[#0FB981]" />
           </div>
-          <h3 className="font-semibold text-lg mb-2">Sign in to view your cart</h3>
-          <p className="text-muted-foreground text-sm max-w-xs mb-6">
+          <h3 className="font-display font-semibold text-lg mb-2 text-[#07302A]">Sign in to view your cart</h3>
+          <p className="text-[#6D8F89] text-sm max-w-xs mb-6">
             Create an account or sign in to start shopping and save your items.
           </p>
           <Button onClick={() => navigate('/auth')}>Sign In</Button>
@@ -38,20 +38,20 @@ export default function CartPage() {
 
   if (items.length === 0 && !isLoading) {
     return (
-      <div className="min-h-screen bg-background pb-24">
+      <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
         <PageHeader title="Cart" />
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center justify-center px-4 py-20 text-center"
         >
-          <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-4">
-            <ShoppingCart className="w-10 h-10 text-muted-foreground" />
+          <div className="w-24 h-24 rounded-full flex items-center justify-center mb-4" style={{ background: 'rgba(15,185,129,.1)' }}>
+            <ShoppingCart className="w-10 h-10 text-[#0FB981]" />
           </div>
           {hasError ? (
             <>
-              <h3 className="font-semibold text-lg mb-2">Some items are no longer available</h3>
-              <p className="text-muted-foreground text-sm max-w-xs mb-6">
+              <h3 className="font-display font-semibold text-lg mb-2 text-[#07302A]">Some items are no longer available</h3>
+              <p className="text-[#6D8F89] text-sm max-w-xs mb-6">
                 Items in your cart are no longer in stock and have been removed. Please clear your cart and add items again.
               </p>
               <div className="flex gap-3">
@@ -61,8 +61,8 @@ export default function CartPage() {
             </>
           ) : (
             <>
-              <h3 className="font-semibold text-lg mb-2">Your cart is empty</h3>
-              <p className="text-muted-foreground text-sm max-w-xs mb-6">
+              <h3 className="font-display font-semibold text-lg mb-2 text-[#07302A]">Your cart is empty</h3>
+              <p className="text-[#6D8F89] text-sm max-w-xs mb-6">
                 Looks like you haven't added any items to your cart yet.
               </p>
               <Button onClick={() => navigate('/')}>Start Shopping</Button>
@@ -74,7 +74,7 @@ export default function CartPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-80">
+    <div className="min-h-screen pb-80" style={{ background: 'var(--sheet)' }}>
       <PageHeader
         title="Cart"
         subtitle={`${itemCount} item${itemCount !== 1 ? 's' : ''}`}
@@ -101,15 +101,15 @@ export default function CartPage() {
       <motion.div
         initial={{ opacity: 0, y: 50 }}
         animate={{ opacity: 1, y: 0 }}
-        className="fixed bottom-16 left-0 right-0 bg-card/95 backdrop-blur-xl border-t border-border p-4"
+        className="fixed bottom-16 left-0 right-0 bg-white/95 backdrop-blur-xl border-t border-[rgba(7,48,42,.07)] p-4"
       >
         <div className="max-w-lg mx-auto space-y-3">
           {total < MIN_ORDER_AMOUNT && (
             <div className="flex items-start gap-2 p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl">
               <AlertCircle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
-              <div className="text-xs text-amber-600 dark:text-amber-400">
+              <div className="text-xs text-amber-600">
                 <span className="font-semibold">Minimum order is ${MIN_ORDER_AMOUNT}</span>
-                <span className="block text-muted-foreground">
+                <span className="block text-[#6D8F89]">
                   Add ${(MIN_ORDER_AMOUNT - total).toFixed(2)} more to checkout
                 </span>
                 {/* Progress bar */}
@@ -124,28 +124,27 @@ export default function CartPage() {
           )}
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Subtotal</span>
-              <span className="font-medium">${total.toFixed(2)}</span>
+              <span className="text-[#6D8F89]">Subtotal</span>
+              <span className="font-mono-v3 font-medium text-[#07302A]">${total.toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Delivery</span>
-              <span className="font-medium text-success">Free</span>
+              <span className="text-[#6D8F89]">Delivery</span>
+              <span className="font-medium text-[#0FB981]">Free</span>
             </div>
-            <div className="flex justify-between pt-2 border-t border-border">
-              <span className="font-semibold">Total</span>
-              <span className="font-bold text-lg">${total.toFixed(2)}</span>
+            <div className="flex justify-between pt-2 border-t border-[rgba(7,48,42,.07)]">
+              <span className="font-display font-semibold text-[#07302A]">Total</span>
+              <span className="font-mono-v3 font-bold text-lg text-[#07302A]">${total.toFixed(2)}</span>
             </div>
           </div>
-          <Button
-            variant="cart"
-            size="xl"
-            className="w-full"
+          <button
             onClick={() => navigate('/checkout')}
             disabled={total < MIN_ORDER_AMOUNT}
+            className="w-full h-12 rounded-xl text-white font-semibold flex items-center justify-center gap-2 transition-transform hover:scale-[1.01] disabled:opacity-40 disabled:hover:scale-100"
+            style={{ background: 'linear-gradient(140deg,#0B6E52,#0A3C63)', boxShadow: '0 8px 16px -8px rgba(6,39,74,.9)' }}
           >
             Proceed to Checkout
-            <ArrowRight className="w-5 h-5 ml-2" />
-          </Button>
+            <ArrowRight className="w-5 h-5" />
+          </button>
         </div>
       </motion.div>
     </div>

@@ -98,7 +98,7 @@ export default function EditAddressPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background pb-24">
+      <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
         <PageHeader title="Edit Address" showBack />
         <PageLoader />
       </div>
@@ -106,7 +106,7 @@ export default function EditAddressPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
       <PageHeader title="Edit Address" showBack />
 
       <motion.form
@@ -178,8 +178,8 @@ export default function EditAddressPage() {
 
         <div className="flex items-center justify-between py-4">
           <div>
-            <p className="font-medium">Set as default address</p>
-            <p className="text-sm text-muted-foreground">Use this address for all orders</p>
+            <p className="font-medium text-[#07302A]">Set as default address</p>
+            <p className="text-sm text-[#6D8F89]">Use this address for all orders</p>
           </div>
           <Switch
             checked={formData.isDefault}

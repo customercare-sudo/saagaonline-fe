@@ -96,6 +96,7 @@ export const api = new ApiClient();
 
 let _allProductsCache: Product[] | null = null;
 let _allProductsCacheTime = 0;
+let _allProductsInflight: Promise<Product[]> | null = null;
 const PRODUCTS_CACHE_TTL = 5 * 60 * 1000;
 
 // Products API
@@ -110,22 +111,32 @@ export const productsApi = {
     const query = searchParams.toString();
     return api.get<ProductsResponse>(`/products${query ? `?${query}` : ''}`, false);
   },
-  getAllCached: async (): Promise<Product[]> => {
+  getAllCached: (): Promise<Product[]> => {
     if (_allProductsCache && Date.now() - _allProductsCacheTime < PRODUCTS_CACHE_TTL) {
-      return _allProductsCache;
+      return Promise.resolve(_allProductsCache);
     }
-    const all: Product[] = [];
-    let lastKey: string | undefined;
-    let page = 0;
-    do {
-      const res = await productsApi.getAll({ limit: 500, lastKey });
-      all.push(...(res.products || []));
-      lastKey = res.lastKey;
-      page++;
-    } while (lastKey && page < 20);
-    _allProductsCache = all;
-    _allProductsCacheTime = Date.now();
-    return all;
+    if (_allProductsInflight) {
+      return _allProductsInflight;
+    }
+    _allProductsInflight = (async () => {
+      try {
+        const all: Product[] = [];
+        let lastKey: string | undefined;
+        let page = 0;
+        do {
+          const res = await productsApi.getAll({ limit: 500, lastKey });
+          all.push(...(res.products || []));
+          lastKey = res.lastKey;
+          page++;
+        } while (lastKey && page < 20);
+        _allProductsCache = all;
+        _allProductsCacheTime = Date.now();
+        return all;
+      } finally {
+        _allProductsInflight = null;
+      }
+    })();
+    return _allProductsInflight;
   },
   searchLocal: async (q: string, limit?: number): Promise<Product[]> => {
     const lower = q.toLowerCase();
@@ -162,6 +173,16 @@ export const cartApi = {
   update: (productId: string, quantity: number) => api.put<CartItemResponse>(`/cart/${productId}`, { quantity }),
   remove: (productId: string) => api.delete<{ message: string }>(`/cart/${productId}`),
   clear: () => api.delete<{ message: string }>('/cart'),
+  moveToWishlist: (productId: string) => api.post<WishlistItemResponse>(`/cart/${productId}/move-to-wishlist`, {}),
+};
+
+// Wishlist API
+export const wishlistApi = {
+  get: () => api.get<WishlistResponse>('/wishlist', true),
+  add: (productId: string) => api.post<WishlistItemResponse>('/wishlist', { productId }),
+  remove: (productId: string) => api.delete<{ message: string }>(`/wishlist/${productId}`),
+  clear: () => api.delete<{ message: string }>('/wishlist'),
+  moveToCart: (productId: string, quantity = 1) => api.post<CartItemResponse>(`/wishlist/${productId}/move-to-cart`, { quantity }),
 };
 
 // Orders API
@@ -335,6 +356,23 @@ export interface CartResponse {
 export interface CartItemResponse {
   message: string;
   item: CartItem;
+}
+
+export interface WishlistItem {
+  userId: string;
+  productId: string;
+  addedAt: string;
+  product: Product;
+}
+
+export interface WishlistResponse {
+  items: WishlistItem[];
+  itemCount: number;
+}
+
+export interface WishlistItemResponse {
+  message: string;
+  item: WishlistItem;
 }
 
 export interface ShippingAddress {

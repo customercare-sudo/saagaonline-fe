@@ -6,6 +6,21 @@
 
 @layer base {
   :root {
+    /* Home v3 theme tokens — available app-wide (not just under .home-v3) so
+       every page can share the same dark-forest header / mint-cyan accents. */
+    --forest: #04241E;
+    --deep: #052A34;
+    --navy: #06274A;
+    --mint: #4FE3AE;
+    --emerald: #0FB981;
+    --cyan: #3EC8F5;
+    --blue: #2E7DF0;
+    --sheet: #F4F8F7;
+    --muted-d: #8FB6B0;
+    --muted-l: #6D8F89;
+    --line-d: rgba(255, 255, 255, 0.10);
+    --line-l: rgba(7, 48, 42, 0.07);
+
     /* Ultra vibrant grocery app palette */
     --background: 160 35% 97%;
     --foreground: 220 25% 8%;
@@ -391,4 +406,150 @@
   .animate-promo-wobble {
     animation: promo-badge-wobble 2.6s ease-in-out infinite;
   }
+}
+
+/* ─────────────────────────────────────────────
+   Home v3 theme — shared app-wide utility classes.
+   Tokens (--forest, --mint, etc.) now live on :root
+   above, so these work on any page, not just Home.
+   ───────────────────────────────────────────── */
+.font-display {
+  font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+}
+.font-mono-v3 {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Dark forest/navy gradient header — used by PageHeader and any custom
+   page header, so every screen shares the same top-of-page treatment. */
+.v3-header {
+  overflow: hidden;
+  color: #EAFBF5;
+  background:
+    radial-gradient(420px 220px at 88% 0%, rgba(62, 200, 245, 0.20), transparent 62%),
+    radial-gradient(360px 220px at 6% 30%, rgba(79, 227, 174, 0.18), transparent 60%),
+    linear-gradient(158deg, var(--forest) 0%, var(--deep) 46%, var(--navy) 100%);
+}
+
+/* Light "sheet" card language matching the redesigned ProductCard —
+   use in place of generic bg-card/shadow-card for a consistent look. */
+.v3-card {
+  background: #fff;
+  border-radius: 20px;
+  border: 1px solid var(--line-l);
+  box-shadow: 0 4px 12px -6px rgba(7, 48, 42, .25);
+}
+
+/* Quantity stepper pill (mint gradient), shrink-safe so it never
+   overflows a narrow parent — pair with min-w-0 on sibling content. */
+.v3-stepper {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 0.75rem;
+  padding: 0.25rem;
+  background: linear-gradient(140deg, #0FB981, #4FE3AE);
+}
+
+.v3-add-btn {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 0.75rem;
+  color: #fff;
+  background: linear-gradient(140deg, #0B6E52, #0A3C63);
+  box-shadow: 0 8px 16px -8px rgba(6, 39, 74, .9);
+}
+
+.home-v3 .dark-zone {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 26px;
+  color: #EAFBF5;
+  background:
+    radial-gradient(520px 320px at 88% 6%, rgba(62, 200, 245, 0.20), transparent 62%),
+    radial-gradient(460px 300px at 6% 22%, rgba(79, 227, 174, 0.20), transparent 60%),
+    linear-gradient(158deg, var(--forest) 0%, var(--deep) 46%, var(--navy) 100%);
+}
+
+.home-v3 .glow-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(56px);
+  pointer-events: none;
+}
+.home-v3 .glow-blob.b1 {
+  width: 260px; height: 260px; left: -14%; top: 8%;
+  background: rgba(15, 185, 129, 0.36);
+  animation: hv3-drift 26s ease-in-out infinite;
+}
+.home-v3 .glow-blob.b2 {
+  width: 240px; height: 240px; right: -16%; top: 36%;
+  background: rgba(46, 125, 240, 0.34);
+  animation: hv3-drift 32s ease-in-out infinite reverse;
+}
+@keyframes hv3-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(26px, -30px, 0) scale(1.15); }
+}
+
+.home-v3 .ship-icon-ping::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid var(--mint);
+  opacity: 0;
+  animation: hv3-ping 2.6s ease-out infinite;
+}
+@keyframes hv3-ping {
+  0% { transform: scale(1); opacity: .55; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+.home-v3 .hero-rim {
+  position: absolute; left: 50%; top: 50%; width: 180%; aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(from 0deg, transparent 0deg, var(--mint) 40deg, var(--cyan) 90deg, transparent 150deg, transparent 210deg, var(--blue) 270deg, transparent 330deg);
+  animation: hv3-spin 9s linear infinite;
+  opacity: .85;
+}
+@keyframes hv3-spin { to { rotate: 360deg; } }
+
+.home-v3 .lamp-glow { animation: hv3-breathe 4.6s ease-in-out infinite; }
+@keyframes hv3-breathe {
+  0%, 100% { transform: scale(.9); opacity: .65; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+.home-v3 .lamp-zone.rubbing .lamp-svg { animation: hv3-rub .32s ease-in-out infinite; }
+@keyframes hv3-rub {
+  0%, 100% { transform: translateX(-3px) rotate(-2deg); }
+  50% { transform: translateX(3px) rotate(2deg); }
+}
+.home-v3 .lamp-zone.done .lamp-svg { transform: scale(1.06) rotate(-4deg); }
+.home-v3 .puff.go { animation: hv3-puff 1.6s ease-out forwards; }
+@keyframes hv3-puff {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(.35); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -78px) scale(3.2); }
+}
+
+.home-v3 .rise {
+  opacity: 0;
+  translate: 0 16px;
+  animation: hv3-rise .62s cubic-bezier(.2, .8, .2, 1) forwards;
+}
+@keyframes hv3-rise { to { opacity: 1; translate: 0 0; } }
+
+.home-v3 .no-scrollbar { scrollbar-width: none; }
+.home-v3 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .home-v3 .glow-blob,
+  .home-v3 .hero-rim,
+  .home-v3 .lamp-glow,
+  .home-v3 .rise {
+    animation: none !important;
+  }
+  .home-v3 .rise { opacity: 1; translate: 0 0; }
 }

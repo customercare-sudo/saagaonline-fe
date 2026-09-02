@@ -2,10 +2,10 @@ import { PageHeader } from '@/components/PageHeader';
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen pb-20" style={{ background: 'var(--sheet)' }}>
       <PageHeader title="Privacy Policy" showBack />
-      <div className="max-w-2xl mx-auto px-4 py-6 space-y-6 text-sm leading-relaxed text-foreground">
-        <p className="text-muted-foreground">Last updated: July 12, 2026</p>
+      <div className="max-w-2xl mx-auto px-4 py-6 space-y-6 text-sm leading-relaxed text-[#07302A]">
+        <p className="text-[#6D8F89]">Last updated: July 12, 2026</p>
 
         <p>
           Saaga Online ("we", "us", "our") operates the shop.saagaonline.com website and the
@@ -14,7 +14,7 @@ export default function PrivacyPolicyPage() {
         </p>
 
         <section className="space-y-2">
-          <h2 className="font-semibold text-base">Information We Collect</h2>
+          <h2 className="font-display font-semibold text-base text-[#07302A]">Information We Collect</h2>
           <p>When you create an account, browse, or place an order, we may collect:</p>
           <ul className="list-disc pl-5 space-y-1">
             <li>Contact details: name, email address, phone number</li>
@@ -26,7 +26,7 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-semibold text-base">How We Use Your Information</h2>
+          <h2 className="font-display font-semibold text-base text-[#07302A]">How We Use Your Information</h2>
           <ul className="list-disc pl-5 space-y-1">
             <li>To process and deliver your orders</li>
             <li>To send order confirmations and delivery updates</li>
@@ -36,7 +36,7 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-semibold text-base">Payment Processing</h2>
+          <h2 className="font-display font-semibold text-base text-[#07302A]">Payment Processing</h2>
           <p>
             All card and PayNow payments are processed by Stripe, Inc. Card details are entered
             directly into Stripe's secure payment interface and never pass through our servers.
@@ -45,7 +45,7 @@ export default function PrivacyPolicyPage() {
               href="https://stripe.com/privacy"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary underline"
+              className="text-[#0FB981] underline"
             >
               stripe.com/privacy
             </a>.
@@ -53,7 +53,7 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-semibold text-base">Data Sharing</h2>
+          <h2 className="font-display font-semibold text-base text-[#07302A]">Data Sharing</h2>
           <p>
             We do not sell your personal information. We share data only with service providers
             necessary to operate our business — payment processing (Stripe), delivery logistics,
@@ -63,7 +63,7 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-semibold text-base">Data Retention</h2>
+          <h2 className="font-display font-semibold text-base text-[#07302A]">Data Retention</h2>
           <p>
             We retain your account and order information for as long as your account is active,
             or as needed to comply with legal, accounting, or reporting obligations.
@@ -71,7 +71,7 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-semibold text-base">Your Choices</h2>
+          <h2 className="font-display font-semibold text-base text-[#07302A]">Your Choices</h2>
           <p>
             You can review and update your profile and saved addresses at any time in the app.
             To request deletion of your account or data, contact us using the details below.
@@ -79,10 +79,10 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-semibold text-base">Contact Us</h2>
+          <h2 className="font-display font-semibold text-base text-[#07302A]">Contact Us</h2>
           <p>
             Questions about this policy or your data can be sent to{' '}
-            <a href="mailto:customercare@saagaonline.com" className="text-primary underline">
+            <a href="mailto:customercare@saagaonline.com" className="text-[#0FB981] underline">
               customercare@saagaonline.com
             </a>.
           </p>

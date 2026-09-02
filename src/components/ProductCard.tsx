@@ -1,8 +1,8 @@
 import { motion } from 'framer-motion';
-import { Plus, Minus, Star, Percent } from 'lucide-react';
+import { Plus, Minus, Star, Heart } from 'lucide-react';
 import { Product } from '@/lib/api';
 import { useCart } from '@/contexts/CartContext';
-import { Button } from './ui/button';
+import { useWishlist } from '@/contexts/WishlistContext';
 
 interface ProductCardProps {
   product: Product;
@@ -11,6 +11,8 @@ interface ProductCardProps {
 
 export function ProductCard({ product, onClick }: ProductCardProps) {
   const { items, addToCart, updateQuantity } = useCart();
+  const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist();
+  const isFav = isInWishlist(product.id);
 
   const cartItem = items.find((item) => item.productId === product.id);
   const quantity = cartItem?.quantity || 0;
@@ -20,6 +22,8 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
   const discountPercent = product.discountPercent || product.discount || 0;
   const displayPrice = product.discountedPrice || product.price;
   const originalPrice = product.originalPrice || (hasDiscount ? product.price : undefined);
+
+  const tagText = hasDiscount && discountPercent > 0 ? `${discountPercent}% OFF` : product.featured ? 'FEATURED' : null;
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -34,99 +38,83 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
   return (
     <motion.div
       whileTap={{ scale: 0.98 }}
-      whileHover={{ y: -3 }}
+      whileHover={{ y: -4 }}
       onClick={onClick}
-      className="bg-card rounded-xl p-2 shadow-sm hover:shadow-md hover:shadow-primary/10 transition-all duration-300 cursor-pointer group border border-primary/10 hover:border-primary/25"
+      className="relative rounded-[20px] p-2 pb-3.5 bg-white border border-[rgba(7,48,42,.07)] shadow-[0_4px_12px_-6px_rgba(7,48,42,.25)] hover:shadow-[0_18px_32px_-16px_rgba(7,48,42,.4)] transition-shadow duration-300 cursor-pointer group overflow-hidden"
     >
-      <div className="relative aspect-square rounded-lg overflow-hidden bg-gradient-to-br from-secondary/50 to-muted/30 mb-2">
+      <div className="relative h-[122px] rounded-[14px] bg-white grid place-items-center overflow-hidden">
+        {tagText && (
+          <span
+            className="absolute top-2 left-2 z-10 font-mono text-[8.5px] tracking-[.08em] px-2 py-1 rounded-lg text-white font-semibold"
+            style={{ background: 'linear-gradient(120deg,#05473A,#0A3C63)' }}
+          >
+            {tagText}
+          </span>
+        )}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            isFav ? removeFromWishlist(product.id) : addToWishlist(product);
+          }}
+          aria-label={isFav ? 'Remove from favourites' : 'Save to favourites'}
+          className={`absolute top-1.5 right-1.5 z-10 w-7 h-7 rounded-full border-none grid place-items-center transition-colors ${isFav ? 'text-[#F0526B]' : 'text-[#B9CCC8]'}`}
+          style={{ background: 'rgba(255,255,255,.9)' }}
+        >
+          <Heart className="w-3.5 h-3.5" fill={isFav ? 'currentColor' : 'none'} />
+        </button>
         <img
           src={product.imageUrl || '/placeholder.svg'}
           alt={product.name}
-          className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 p-1"
+          className="w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.06]"
           onError={(e) => {
             const target = e.target as HTMLImageElement;
             target.src = '/placeholder.svg';
           }}
         />
-        
-        {/* Discount Badge */}
-        {hasDiscount && discountPercent > 0 && (
-          <motion.div 
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            className="absolute top-1 left-1 bg-gradient-to-r from-coral to-pink text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md shadow-sm flex items-center gap-0.5"
-          >
-            {discountPercent}% OFF
-          </motion.div>
-        )}
-
-        {product.featured && (
-          <motion.span 
-            className="absolute top-1 right-1 bg-gradient-to-r from-purple to-pink text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md shadow-sm"
-            animate={{ scale: [1, 1.05, 1] }}
-            transition={{ duration: 2, repeat: Infinity }}
-          >
-            ✨
-          </motion.span>
-        )}
       </div>
 
-      <div className="space-y-1">
-        <p className="text-[10px] text-muted-foreground font-medium truncate">{product.brand}</p>
-        <h3 className="font-semibold text-xs leading-tight line-clamp-3 min-h-[2.5rem]">
+      <div className="px-1">
+        <p className="mt-2.5 text-[13px] font-bold leading-tight tracking-[-.015em] text-[#07302A] line-clamp-2 min-h-[2.2rem]">
           {product.name}
-        </h3>
-        
-        {/* Weight/Unit display */}
-        {product.weight && product.unit && (
-          <p className="text-[10px] text-teal font-medium bg-teal/10 px-1.5 py-0.5 rounded inline-block">
-            {product.weight} {product.unit}
-          </p>
-        )}
-        
+        </p>
+        <p className="mt-0.5 text-[11px] text-[#6D8F89] truncate">
+          {product.brand}
+          {product.weight && product.unit ? ` · ${product.weight}${product.unit}` : ''}
+        </p>
+
         {product.rating !== undefined && product.rating > 0 && (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 mt-1">
             <Star className="w-2.5 h-2.5 fill-yellow text-yellow" />
-            <span className="text-[10px] font-medium">{product.rating}</span>
+            <span className="text-[10px] font-medium text-[#6D8F89]">{product.rating}</span>
           </div>
         )}
 
-        <div className="flex items-center justify-between pt-0.5">
-          <div>
-            <span className="font-bold text-sm text-foreground">
-              ${displayPrice.toFixed(2)}
-            </span>
+        <div className="mt-2.5 flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+            <span className="font-mono text-sm font-semibold text-[#07302A] truncate">${displayPrice.toFixed(2)}</span>
             {originalPrice && originalPrice > displayPrice && (
-              <span className="text-[10px] text-muted-foreground line-through ml-1">
-                ${originalPrice.toFixed(2)}
-              </span>
+              <span className="font-mono text-[10.5px] text-[#A6BEBA] line-through shrink-0">${originalPrice.toFixed(2)}</span>
             )}
           </div>
 
           {quantity > 0 ? (
-            <div className="flex items-center gap-0.5">
-              <Button
-                size="iconSm"
-                variant="icon"
-                className="w-6 h-6"
-                onClick={(e) => handleUpdateQuantity(e, quantity - 1)}
-              >
+            <div className="v3-stepper shrink-0">
+              <button onClick={(e) => handleUpdateQuantity(e, quantity - 1)} className="w-5 h-5 grid place-items-center text-[#04241E]">
                 <Minus className="w-3 h-3" />
-              </Button>
-              <span className="w-5 text-center font-semibold text-xs">{quantity}</span>
-              <Button
-                size="iconSm"
-                variant="default"
-                className="w-6 h-6"
-                onClick={(e) => handleUpdateQuantity(e, quantity + 1)}
-              >
+              </button>
+              <span className="w-4 text-center text-xs font-bold text-[#04241E]">{quantity}</span>
+              <button onClick={(e) => handleUpdateQuantity(e, quantity + 1)} className="w-5 h-5 grid place-items-center text-[#04241E]">
                 <Plus className="w-3 h-3" />
-              </Button>
+              </button>
             </div>
           ) : (
-            <Button size="iconSm" variant="default" className="w-6 h-6" onClick={handleAddToCart}>
-              <Plus className="w-3 h-3" />
-            </Button>
+            <button
+              onClick={handleAddToCart}
+              aria-label={`Add ${product.name} to cart`}
+              className="v3-add-btn shrink-0 w-[34px] h-[34px] transition-transform hover:scale-105"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
           )}
         </div>
       </div>

@@ -102,10 +102,10 @@ export function SearchAutosuggest({ onSearch, className }: SearchAutosuggestProp
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="absolute top-full left-0 right-0 mt-2 bg-card rounded-xl shadow-lg border border-border overflow-hidden z-50"
+            className="v3-card absolute top-full left-0 right-0 mt-2 overflow-hidden z-50"
           >
             <div className="p-2">
-              <p className="text-xs text-muted-foreground px-2 py-1 flex items-center gap-1">
+              <p className="text-xs text-[#6D8F89] px-2 py-1 flex items-center gap-1">
                 <TrendingUp className="w-3 h-3" />
                 Suggestions
               </p>
@@ -113,31 +113,31 @@ export function SearchAutosuggest({ onSearch, className }: SearchAutosuggestProp
                 <button
                   key={product.id}
                   onClick={() => handleSuggestionClick(product)}
-                  className="w-full flex items-center gap-3 p-2 hover:bg-secondary/50 rounded-lg transition-colors text-left"
+                  className="w-full flex items-center gap-3 p-2 hover:bg-[#0FB981]/10 rounded-lg transition-colors text-left"
                 >
-                  <div className="w-10 h-10 rounded-lg bg-secondary overflow-hidden flex-shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-[#F4F8F7] overflow-hidden flex-shrink-0">
                     {product.imageUrl ? (
                       <img src={product.imageUrl} alt="" className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">
+                      <div className="w-full h-full flex items-center justify-center text-xs text-[#6D8F89]">
                         No img
                       </div>
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{product.name}</p>
-                    <p className="text-xs text-muted-foreground">${product.price.toFixed(2)}</p>
+                    <p className="text-sm font-medium truncate text-[#07302A]">{product.name}</p>
+                    <p className="text-xs font-mono-v3 text-[#6D8F89]">${product.price.toFixed(2)}</p>
                   </div>
                 </button>
               ))}
             </div>
-            <div className="border-t border-border p-2">
+            <div className="border-t border-[rgba(7,48,42,.07)] p-2">
               <button
                 onClick={() => {
                   setIsOpen(false);
                   onSearch(query);
                 }}
-                className="w-full text-sm text-primary font-medium py-2 hover:bg-primary/10 rounded-lg transition-colors"
+                className="w-full text-sm text-[#0FB981] font-medium py-2 hover:bg-[#0FB981]/10 rounded-lg transition-colors"
               >
                 See all results for "{query}"
               </button>

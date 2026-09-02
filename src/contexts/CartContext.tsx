@@ -13,6 +13,7 @@ interface CartContextType {
   updateQuantity: (productId: string, quantity: number) => Promise<void>;
   removeFromCart: (productId: string) => Promise<void>;
   clearCart: () => Promise<void>;
+  moveToWishlist: (productId: string) => Promise<void>;
   refreshCart: () => Promise<void>;
 }
 
@@ -185,6 +186,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const moveToWishlist = async (productId: string) => {
+    try {
+      await cartApi.moveToWishlist(productId);
+      await refreshCart();
+      toast.success('Moved to wishlist');
+    } catch (error) {
+      toast.error('Failed to move item to wishlist');
+    }
+  };
+
   return (
     <CartContext.Provider
       value={{
@@ -197,6 +208,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         updateQuantity,
         removeFromCart,
         clearCart,
+        moveToWishlist,
         refreshCart,
       }}
     >
@@ -207,5 +219,5 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
 export function useCart() {
   const context = useContext(CartContext);
-  return context ?? { items: [], itemCount: 0, total: 0, isLoading: false, hasError: false, addToCart: async () => {}, updateQuantity: async () => {}, removeFromCart: async () => {}, clearCart: async () => {}, refreshCart: async () => {} };
+  return context ?? { items: [], itemCount: 0, total: 0, isLoading: false, hasError: false, addToCart: async () => {}, updateQuantity: async () => {}, removeFromCart: async () => {}, clearCart: async () => {}, moveToWishlist: async () => {}, refreshCart: async () => {} };
 }

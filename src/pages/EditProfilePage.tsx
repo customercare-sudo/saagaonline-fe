@@ -101,17 +101,17 @@ export default function EditProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen" style={{ background: 'var(--sheet)' }}>
         <PageHeader title="Edit Profile" />
         <div className="flex items-center justify-center py-20">
-          <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-4 border-[#0FB981] border-t-transparent rounded-full animate-spin" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
       <PageHeader title="Edit Profile" />
 
       <motion.div
@@ -123,24 +123,25 @@ export default function EditProfilePage() {
         <div className="flex justify-center mb-6">
           <div className="relative">
             {profilePhoto ? (
-              <img 
-                src={profilePhoto} 
-                alt="Profile" 
-                className="w-24 h-24 rounded-full object-cover ring-4 ring-primary/20"
+              <img
+                src={profilePhoto}
+                alt="Profile"
+                className="w-24 h-24 rounded-full object-cover ring-4 ring-[#0FB981]/20"
               />
             ) : (
-              <div className="w-24 h-24 rounded-full gradient-primary flex items-center justify-center">
-                <span className="text-4xl font-bold text-primary-foreground">
+              <div className="w-24 h-24 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(140deg,#0B6E52,#0A3C63)' }}>
+                <span className="text-4xl font-bold text-white">
                   {name.charAt(0).toUpperCase() || 'U'}
                 </span>
               </div>
             )}
-            <button 
+            <button
               type="button"
               onClick={() => setShowPhotoDialog(true)}
-              className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-lg hover:bg-primary/90 transition-colors"
+              className="absolute bottom-0 right-0 w-8 h-8 rounded-full flex items-center justify-center shadow-lg transition-colors"
+              style={{ background: 'linear-gradient(140deg,#0FB981,#4FE3AE)' }}
             >
-              <Camera className="w-4 h-4 text-primary-foreground" />
+              <Camera className="w-4 h-4 text-[#04241E]" />
             </button>
           </div>
         </div>
@@ -181,7 +182,7 @@ export default function EditProfilePage() {
                   Remove photo
                 </Button>
               )}
-              <p className="text-xs text-muted-foreground text-center">
+              <p className="text-xs text-[#6D8F89] text-center">
                 Maximum file size: 5MB
               </p>
             </div>
@@ -191,9 +192,9 @@ export default function EditProfilePage() {
         {/* Form */}
         <form onSubmit={handleSave} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Full Name</Label>
+            <Label htmlFor="name" className="text-[#07302A]">Full Name</Label>
             <div className="relative">
-              <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6D8F89]" />
               <Input
                 id="name"
                 placeholder="Enter your full name"
@@ -205,9 +206,9 @@ export default function EditProfilePage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email" className="text-[#07302A]">Email</Label>
             <div className="relative">
-              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6D8F89]" />
               <Input
                 id="email"
                 type="email"
@@ -216,15 +217,15 @@ export default function EditProfilePage() {
                 className="pl-12 bg-secondary/50"
               />
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-[#6D8F89]">
               Email cannot be changed
             </p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="phone">Phone Number</Label>
+            <Label htmlFor="phone" className="text-[#07302A]">Phone Number</Label>
             <div className="relative">
-              <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6D8F89]" />
               <Input
                 id="phone"
                 type="tel"

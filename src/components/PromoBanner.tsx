@@ -108,7 +108,7 @@ export function PromoBanner({ onShopNow }: { onShopNow: () => void }) {
                 key={i}
                 className="inline-flex items-center gap-2 px-4 text-[10px] font-bold uppercase tracking-widest text-white/90"
               >
-                🎉 First 100 Customers Only &nbsp;•&nbsp; Spend $99 Get $200 Value &nbsp;•&nbsp; We Cover The Extra $101 &nbsp;•&nbsp;
+                🎉 First 100 Customers Only &nbsp;•&nbsp; Spend $99 SGD Get $200 SGD Value &nbsp;•&nbsp; We Cover The Extra $101 &nbsp;•&nbsp; You Save $101! &nbsp;•&nbsp;
               </span>
             ))}
           </div>
@@ -130,10 +130,10 @@ export function PromoBanner({ onShopNow }: { onShopNow: () => void }) {
           </span>
 
           <h2 className="mt-2 text-xl font-extrabold text-white leading-tight tracking-tight drop-shadow-sm">
-            Spend $99, Get $200 Value!
+            Spend $99 SGD and get $200 SGD Value!
           </h2>
           <p className="text-white/85 text-[12px] leading-snug mt-1 max-w-[85%]">
-            Fill your cart with $200+ of your favourites — we'll cover the extra $101 at checkout!
+            Fill your cart with $200 or more worth of your favourites and we will cover the extra $101 at checkout! You save $101!
           </p>
 
           {/* Live counter / progress */}

@@ -52,18 +52,18 @@ export default function OrdersPage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-background pb-24">
+      <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
         <PageHeader title="Orders" />
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center justify-center px-4 py-20 text-center"
         >
-          <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-4">
-            <Package className="w-10 h-10 text-muted-foreground" />
+          <div className="w-24 h-24 rounded-full flex items-center justify-center mb-4" style={{ background: 'rgba(15,185,129,.1)' }}>
+            <Package className="w-10 h-10 text-[#0FB981]" />
           </div>
-          <h3 className="font-semibold text-lg mb-2">Sign in to view orders</h3>
-          <p className="text-muted-foreground text-sm max-w-xs mb-6">
+          <h3 className="font-display font-semibold text-lg mb-2 text-[#07302A]">Sign in to view orders</h3>
+          <p className="text-[#6D8F89] text-sm max-w-xs mb-6">
             Track your orders and view your purchase history.
           </p>
           <Button onClick={() => navigate('/auth')}>Sign In</Button>
@@ -74,7 +74,7 @@ export default function OrdersPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background pb-24">
+      <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
         <PageHeader title="Orders" />
         <PageLoader />
       </div>
@@ -82,11 +82,11 @@ export default function OrdersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
       <PageHeader title="Orders" subtitle={`${orders.length} order${orders.length !== 1 ? 's' : ''}`} />
 
       {/* Status Tabs */}
-      <div className="sticky top-16 z-30 bg-background/95 backdrop-blur-xl px-4 pb-4">
+      <div className="sticky top-16 z-30 backdrop-blur-xl px-4 pb-4" style={{ background: 'rgba(244,248,247,.95)' }}>
         <div className="flex gap-2 overflow-x-auto no-scrollbar">
           {statusTabs.map((tab) => (
             <button
@@ -94,9 +94,10 @@ export default function OrdersPage() {
               onClick={() => setActiveTab(tab.value)}
               className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all ${
                 activeTab === tab.value
-                  ? 'gradient-primary text-primary-foreground'
-                  : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                  ? 'text-white'
+                  : 'bg-white text-[#6D8F89] border border-[rgba(7,48,42,.07)] hover:bg-[#F4F8F7]'
               }`}
+              style={activeTab === tab.value ? { background: 'linear-gradient(140deg,#0B6E52,#0A3C63)' } : undefined}
             >
               {tab.label}
             </button>
@@ -112,11 +113,11 @@ export default function OrdersPage() {
             animate={{ opacity: 1, y: 0 }}
             className="flex flex-col items-center justify-center py-16 text-center"
           >
-            <div className="w-20 h-20 rounded-full bg-secondary flex items-center justify-center mb-4">
-              <Package className="w-8 h-8 text-muted-foreground" />
+            <div className="w-20 h-20 rounded-full flex items-center justify-center mb-4" style={{ background: 'rgba(15,185,129,.1)' }}>
+              <Package className="w-8 h-8 text-[#0FB981]" />
             </div>
-            <h3 className="font-semibold mb-2">No orders found</h3>
-            <p className="text-muted-foreground text-sm">
+            <h3 className="font-display font-semibold mb-2 text-[#07302A]">No orders found</h3>
+            <p className="text-[#6D8F89] text-sm">
               {activeTab === 'all'
                 ? "You haven't placed any orders yet."
                 : `No ${activeTab} orders found.`}

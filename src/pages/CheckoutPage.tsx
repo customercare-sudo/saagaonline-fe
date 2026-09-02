@@ -280,7 +280,7 @@ export default function CheckoutPage() {
   const grandTotal = total + deliveryFee;
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen pb-24" style={{ background: 'var(--sheet)' }}>
       <PageHeader title="Checkout" showBack />
 
       {/* Progress Steps */}
@@ -296,11 +296,18 @@ export default function CheckoutPage() {
                 }}
                 className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all ${
                   step === s
-                    ? 'gradient-primary text-primary-foreground'
+                    ? 'text-white'
                     : (s === 'address' || (s === 'payment' && selectedAddress) || (s === 'review' && selectedAddress))
-                    ? 'bg-primary/20 text-primary'
-                    : 'bg-secondary text-muted-foreground'
+                    ? 'text-[#0FB981]'
+                    : 'bg-white text-[#6D8F89] border border-[rgba(7,48,42,.07)]'
                 }`}
+                style={
+                  step === s
+                    ? { background: 'linear-gradient(140deg,#0B6E52,#0A3C63)' }
+                    : (s === 'address' || (s === 'payment' && selectedAddress) || (s === 'review' && selectedAddress))
+                    ? { background: 'rgba(15,185,129,.12)' }
+                    : undefined
+                }
               >
                 {(s === 'address' && selectedAddress && step !== 'address') ||
                 (s === 'payment' && step === 'review') ? (
@@ -311,17 +318,19 @@ export default function CheckoutPage() {
               </button>
               {index < 2 && (
                 <div
-                  className={`w-16 h-0.5 mx-2 ${
-                    (index === 0 && selectedAddress) || (index === 1 && step === 'review')
-                      ? 'bg-primary'
-                      : 'bg-secondary'
-                  }`}
+                  className="w-16 h-0.5 mx-2"
+                  style={{
+                    background:
+                      (index === 0 && selectedAddress) || (index === 1 && step === 'review')
+                        ? '#0FB981'
+                        : 'rgba(7,48,42,.1)',
+                  }}
                 />
               )}
             </div>
           ))}
         </div>
-        <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+        <div className="flex justify-between mt-2 text-xs text-[#6D8F89]">
           <span>Address</span>
           <span>Payment</span>
           <span>Review</span>
@@ -333,12 +342,12 @@ export default function CheckoutPage() {
         {step === 'address' && (
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
             <div>
-              <h2 className="font-semibold text-lg flex items-center gap-2">
-                <MapPin className="w-5 h-5 text-primary" />
+              <h2 className="font-display font-semibold text-lg flex items-center gap-2 text-[#07302A]">
+                <MapPin className="w-5 h-5 text-[#0FB981]" />
                 Delivery Address
               </h2>
               {addresses.length > 0 && (
-                <p className="text-sm text-muted-foreground mt-1 ml-7">
+                <p className="text-sm text-[#6D8F89] mt-1 ml-7">
                   Tap an address to select it for delivery
                 </p>
               )}
@@ -346,7 +355,7 @@ export default function CheckoutPage() {
 
             {addresses.length === 0 ? (
               <div className="text-center py-8">
-                <p className="text-muted-foreground mb-4">No saved addresses</p>
+                <p className="text-[#6D8F89] mb-4">No saved addresses</p>
                 <Button onClick={() => navigate('/addresses/new')}>Add Address</Button>
               </div>
             ) : (
@@ -388,42 +397,42 @@ export default function CheckoutPage() {
 
         {step === 'payment' && (
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
-            <h2 className="font-semibold text-lg flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-primary" />
+            <h2 className="font-display font-semibold text-lg flex items-center gap-2 text-[#07302A]">
+              <CreditCard className="w-5 h-5 text-[#0FB981]" />
               Payment Method
             </h2>
 
             {/* Credit/Debit Card */}
             <button
               onClick={() => setPaymentMethod('stripe')}
-              className={`w-full bg-card rounded-2xl p-4 shadow-card border-2 text-left transition-all ${paymentMethod === 'stripe' ? 'border-primary' : 'border-transparent'}`}
+              className={`v3-card w-full p-4 border-2 text-left transition-all ${paymentMethod === 'stripe' ? '!border-[#0FB981]' : 'border-transparent'}`}
             >
               <div className="flex items-center gap-3">
                 <div className="w-12 h-8 rounded bg-gradient-to-r from-blue-600 to-blue-400 flex items-center justify-center">
                   <span className="text-[10px] font-bold text-white">VISA</span>
                 </div>
                 <div className="flex-1">
-                  <p className="font-medium">Credit / Debit Card</p>
-                  <p className="text-xs text-muted-foreground">Visa, Mastercard, Amex</p>
+                  <p className="font-medium text-[#07302A]">Credit / Debit Card</p>
+                  <p className="text-xs text-[#6D8F89]">Visa, Mastercard, Amex</p>
                 </div>
-                {paymentMethod === 'stripe' && <Check className="w-5 h-5 text-primary" />}
+                {paymentMethod === 'stripe' && <Check className="w-5 h-5 text-[#0FB981]" />}
               </div>
             </button>
 
             {/* PayNow */}
             <button
               onClick={() => setPaymentMethod('paynow')}
-              className={`w-full bg-card rounded-2xl p-4 shadow-card border-2 text-left transition-all ${paymentMethod === 'paynow' ? 'border-primary' : 'border-transparent'}`}
+              className={`v3-card w-full p-4 border-2 text-left transition-all ${paymentMethod === 'paynow' ? '!border-[#0FB981]' : 'border-transparent'}`}
             >
               <div className="flex items-center gap-3">
                 <div className="w-12 h-8 rounded bg-red-600 flex items-center justify-center">
                   <span className="text-[9px] font-bold text-white leading-tight text-center">Pay<br/>Now</span>
                 </div>
                 <div className="flex-1">
-                  <p className="font-medium">PayNow</p>
-                  <p className="text-xs text-muted-foreground">Scan QR with your Singapore bank app</p>
+                  <p className="font-medium text-[#07302A]">PayNow</p>
+                  <p className="text-xs text-[#6D8F89]">Scan QR with your Singapore bank app</p>
                 </div>
-                {paymentMethod === 'paynow' && <Check className="w-5 h-5 text-primary" />}
+                {paymentMethod === 'paynow' && <Check className="w-5 h-5 text-[#0FB981]" />}
               </div>
             </button>
 
@@ -436,20 +445,20 @@ export default function CheckoutPage() {
 
         {step === 'review' && (
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
-            <h2 className="font-semibold text-lg">Order Summary</h2>
+            <h2 className="font-display font-semibold text-lg text-[#07302A]">Order Summary</h2>
 
             {/* Estimated Delivery */}
             {nextShippingDate && (
-              <div className="bg-success/10 border border-success/20 rounded-2xl p-4">
+              <div className="rounded-2xl p-4" style={{ background: 'rgba(15,185,129,.08)', border: '1px solid rgba(15,185,129,.2)' }}>
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-success/20 flex items-center justify-center">
-                    <Truck className="w-5 h-5 text-success" />
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: 'rgba(15,185,129,.15)' }}>
+                    <Truck className="w-5 h-5 text-[#0FB981]" />
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">Estimated Delivery</p>
+                    <p className="text-xs text-[#6D8F89]">Estimated Delivery</p>
                     <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-success" />
-                      <span className="font-semibold">{formatShippingDate(nextShippingDate)}</span>
+                      <Calendar className="w-4 h-4 text-[#0FB981]" />
+                      <span className="font-semibold text-[#07302A]">{formatShippingDate(nextShippingDate)}</span>
                     </div>
                   </div>
                 </div>
@@ -458,77 +467,77 @@ export default function CheckoutPage() {
 
             {/* Delivery Address */}
             {selectedAddress && (
-              <div className="bg-card rounded-2xl p-4 shadow-card">
+              <div className="v3-card p-4">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium text-muted-foreground">Delivering to</span>
-                  <button onClick={() => setStep('address')} className="text-sm text-primary font-medium">
+                  <span className="text-sm font-medium text-[#6D8F89]">Delivering to</span>
+                  <button onClick={() => setStep('address')} className="text-sm text-[#0FB981] font-medium">
                     Change
                   </button>
                 </div>
-                <p className="font-medium">{selectedAddress.fullName}</p>
-                <p className="text-sm text-muted-foreground">
+                <p className="font-medium text-[#07302A]">{selectedAddress.fullName}</p>
+                <p className="text-sm text-[#6D8F89]">
                   {selectedAddress.addressLine1}
                   {selectedAddress.addressLine2 && `, ${selectedAddress.addressLine2}`}
                 </p>
-                <p className="text-sm text-muted-foreground">{selectedAddress.city}, {selectedAddress.postalCode}</p>
+                <p className="text-sm text-[#6D8F89]">{selectedAddress.city}, {selectedAddress.postalCode}</p>
               </div>
             )}
 
             {/* Payment Method */}
-            <div className="bg-card rounded-2xl p-4 shadow-card">
+            <div className="v3-card p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-muted-foreground">Payment Method</span>
-                <button onClick={() => setStep('payment')} className="text-sm text-primary font-medium">
+                <span className="text-sm font-medium text-[#6D8F89]">Payment Method</span>
+                <button onClick={() => setStep('payment')} className="text-sm text-[#0FB981] font-medium">
                   Change
                 </button>
               </div>
               <div className="flex items-center gap-3">
-                <CreditCard className="w-5 h-5 text-primary" />
-                <span className="font-medium">{paymentMethod === 'paynow' ? 'PayNow' : 'Credit / Debit Card'}</span>
+                <CreditCard className="w-5 h-5 text-[#0FB981]" />
+                <span className="font-medium text-[#07302A]">{paymentMethod === 'paynow' ? 'PayNow' : 'Credit / Debit Card'}</span>
               </div>
             </div>
 
             {/* Items */}
-            <div className="bg-card rounded-2xl p-4 shadow-card">
-              <p className="text-sm font-medium text-muted-foreground mb-3">
+            <div className="v3-card p-4">
+              <p className="text-sm font-medium text-[#6D8F89] mb-3">
                 {items.length} item{items.length !== 1 ? 's' : ''}
               </p>
               <div className="space-y-3">
                 {items.map((item) => (
                   <div key={item.productId} className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-lg bg-secondary/50 overflow-hidden">
+                    <div className="w-12 h-12 rounded-lg bg-[#F4F8F7] overflow-hidden">
                       {item.product?.imageUrl && (
                         <img src={item.product.imageUrl} alt="" className="w-full h-full object-cover" />
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{item.product?.name}</p>
-                      <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
+                      <p className="text-sm font-medium truncate text-[#07302A]">{item.product?.name}</p>
+                      <p className="text-xs text-[#6D8F89]">Qty: {item.quantity}</p>
                     </div>
-                    <p className="font-medium">${item.subtotal?.toFixed(2)}</p>
+                    <p className="font-mono-v3 font-medium text-[#07302A]">${item.subtotal?.toFixed(2)}</p>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Coupon Code Section */}
-            <div className="bg-card rounded-2xl p-4 shadow-card">
+            <div className="v3-card p-4">
               <div className="flex items-center gap-2 mb-3">
-                <Tag className="w-5 h-5 text-primary" />
-                <span className="font-medium">Coupon Code</span>
+                <Tag className="w-5 h-5 text-[#0FB981]" />
+                <span className="font-medium text-[#07302A]">Coupon Code</span>
               </div>
-              
+
               {appliedCoupon ? (
-                <div className="flex items-center justify-between p-3 bg-success/10 border border-success/20 rounded-xl">
+                <div className="flex items-center justify-between p-3 rounded-xl" style={{ background: 'rgba(15,185,129,.08)', border: '1px solid rgba(15,185,129,.2)' }}>
                   <div>
                     {appliedCoupon.coupon?.code === promotion?.code && (
                       <span className="inline-block text-[10px] font-bold uppercase tracking-wide text-amber-600 bg-amber-500/15 px-1.5 py-0.5 rounded mb-1">
                         🎉 Launch Promo — Auto-applied
                       </span>
                     )}
-                    <p className="font-semibold text-success">{appliedCoupon.coupon?.code}</p>
-                    <p className="text-xs text-muted-foreground">{appliedCoupon.coupon?.description}</p>
-                    <p className="text-sm font-medium text-success">
+                    <p className="font-semibold text-[#0FB981]">{appliedCoupon.coupon?.code}</p>
+                    <p className="text-xs text-[#6D8F89]">{appliedCoupon.coupon?.description}</p>
+                    <p className="text-sm font-medium text-[#0FB981]">
                       -${appliedCoupon.discount?.discountAmount.toFixed(2)} off
                     </p>
                   </div>
@@ -569,7 +578,7 @@ export default function CheckoutPage() {
                     <p className="text-xs text-destructive">{couponError}</p>
                   )}
                   {isAutoApplyingPromo && (
-                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <p className="text-xs text-[#6D8F89] flex items-center gap-1">
                       <Loader2 className="w-3 h-3 animate-spin" /> Checking launch promo eligibility…
                     </p>
                   )}
@@ -602,8 +611,8 @@ export default function CheckoutPage() {
             </div>
 
             {/* Order Notes */}
-            <div className="bg-card rounded-2xl p-4 shadow-card space-y-2">
-              <Label htmlFor="notes">Delivery Notes (Optional)</Label>
+            <div className="v3-card p-4 space-y-2">
+              <Label htmlFor="notes" className="text-[#07302A]">Delivery Notes (Optional)</Label>
               <Input
                 id="notes"
                 placeholder="Any special instructions for delivery..."
@@ -616,8 +625,8 @@ export default function CheckoutPage() {
             <div>
               {isCreatingIntent ? (
                 <div className="flex items-center justify-center py-8">
-                  <Loader2 className="w-6 h-6 animate-spin text-primary mr-2" />
-                  <span className="text-muted-foreground">
+                  <Loader2 className="w-6 h-6 animate-spin text-[#0FB981] mr-2" />
+                  <span className="text-[#6D8F89]">
                     {paymentMethod === 'paynow' ? 'Generating PayNow QR code...' : 'Initializing secure payment...'}
                   </span>
                 </div>
@@ -636,7 +645,7 @@ export default function CheckoutPage() {
                     }}
                   />
                 ) : (
-                  <div className="text-center py-4 text-muted-foreground">
+                  <div className="text-center py-4 text-[#6D8F89]">
                     <p>Failed to generate PayNow QR. Please try again.</p>
                     <Button variant="outline" className="mt-2" onClick={() => { setClientSecret(null); createPaymentIntent(); }}>
                       Retry
@@ -645,8 +654,8 @@ export default function CheckoutPage() {
                 )
               ) : clientSecret ? (
                 <>
-                  <h2 className="font-semibold text-lg flex items-center gap-2 mb-3">
-                    <CreditCard className="w-5 h-5 text-primary" />
+                  <h2 className="font-display font-semibold text-lg flex items-center gap-2 mb-3 text-[#07302A]">
+                    <CreditCard className="w-5 h-5 text-[#0FB981]" />
                     Card Details
                   </h2>
                   <StripeProvider clientSecret={clientSecret}>
@@ -687,7 +696,7 @@ export default function CheckoutPage() {
                   </StripeProvider>
                 </>
               ) : (
-                <div className="text-center py-4 text-muted-foreground">
+                <div className="text-center py-4 text-[#6D8F89]">
                   <p>Failed to initialize payment. Please try again.</p>
                   <Button variant="outline" className="mt-2" onClick={createPaymentIntent}>
                     Retry
@@ -704,26 +713,26 @@ export default function CheckoutPage() {
         <motion.div
           initial={{ opacity: 0, y: 50 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mx-4 mt-2 bg-card rounded-2xl p-4 shadow-card"
+          className="v3-card mx-4 mt-2 p-4"
         >
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Subtotal</span>
-              <span>${total.toFixed(2)}</span>
+              <span className="text-[#6D8F89]">Subtotal</span>
+              <span className="font-mono-v3 text-[#07302A]">${total.toFixed(2)}</span>
             </div>
             {appliedCoupon && (
-              <div className="flex justify-between text-sm text-success">
+              <div className="flex justify-between text-sm text-[#0FB981]">
                 <span>Discount ({appliedCoupon.coupon?.code})</span>
-                <span>-${appliedCoupon.discount?.discountAmount.toFixed(2)}</span>
+                <span className="font-mono-v3">-${appliedCoupon.discount?.discountAmount.toFixed(2)}</span>
               </div>
             )}
             <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Delivery</span>
-              <span className="text-success">Free</span>
+              <span className="text-[#6D8F89]">Delivery</span>
+              <span className="text-[#0FB981]">Free</span>
             </div>
-            <div className="flex justify-between font-bold text-lg pt-2 border-t border-border">
-              <span>Total</span>
-              <span>${(appliedCoupon?.discount?.finalTotal ?? grandTotal).toFixed(2)}</span>
+            <div className="flex justify-between font-bold text-lg pt-2 border-t border-[rgba(7,48,42,.07)] text-[#07302A]">
+              <span className="font-display">Total</span>
+              <span className="font-mono-v3">${(appliedCoupon?.discount?.finalTotal ?? grandTotal).toFixed(2)}</span>
             </div>
           </div>
         </motion.div>

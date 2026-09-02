@@ -1,13 +1,14 @@
 import { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { MapPin, ChevronRight, Sparkles, TrendingUp, Clock, Gift, Truck, Calendar, Timer } from 'lucide-react';
+import { ChevronRight, Sparkles, TrendingUp, Clock, Gift, Truck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ProductCard } from '@/components/ProductCard';
-import { CategoryCard } from '@/components/CategoryCard';
 import { ProductCardSkeleton } from '@/components/LoadingSpinner';
 import { NotificationSheet } from '@/components/NotificationSheet';
 import { SearchAutosuggest } from '@/components/SearchAutosuggest';
-import { PromoBanner } from '@/components/PromoBanner';
+import { LampHero } from '@/components/LampHero';
+import { AisleRail } from '@/components/AisleRail';
+import { CartBar } from '@/components/CartBar';
 import { Button } from '@/components/ui/button';
 import { productsApi, categoriesApi, shippingDatesApi, Product, Category } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
@@ -44,10 +45,14 @@ export default function HomePage() {
   const [showLoadMore, setShowLoadMore] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [lastKey, setLastKey] = useState<string | null>(null);
+  const [cutoffText, setCutoffText] = useState<string | null>(null);
 
   useEffect(() => {
     loadData();
     loadShippingDate();
+    // warm the full-catalog cache in the background so Search (which does local
+    // client-side matching) doesn't hit a multi-second cold fetch on first use
+    productsApi.getAllCached().catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -59,6 +64,29 @@ export default function HomePage() {
       setDisplayedProducts(trendingProducts);
     }
   }, [selectedCategory, trendingProducts]);
+
+  // Live countdown to the order-window cut-off, mirrors the shipping window widget
+  useEffect(() => {
+    if (!orderWindowCloseDate) {
+      setCutoffText(null);
+      return;
+    }
+    const tick = () => {
+      const cutoff = parseISO(orderWindowCloseDate);
+      const ms = cutoff.getTime() - Date.now();
+      if (ms <= 0) {
+        setCutoffText('Window closed');
+        return;
+      }
+      const d = Math.floor(ms / 864e5);
+      const h = Math.floor(ms / 36e5) % 24;
+      const m = Math.floor(ms / 6e4) % 60;
+      setCutoffText(d > 0 ? `${d}d ${h}h left` : `${h}h ${m}m left`);
+    };
+    tick();
+    const interval = setInterval(tick, 60000);
+    return () => clearInterval(interval);
+  }, [orderWindowCloseDate]);
 
   // Filter products with stock > 0 (in stock)
   const filterInStockProducts = (products: Product[]) => {
@@ -193,286 +221,237 @@ export default function HomePage() {
     }
   };
 
+  const totalProductCount = useMemo(
+    () => categories.reduce((sum, c) => sum + (c.productCount || 0), 0),
+    [categories]
+  );
+
+  const railItems: { icon: typeof TrendingUp; label: string; small: string; action: QuickAction; stroke: string }[] = [
+    { icon: TrendingUp, label: 'Trending', small: `${trendingProducts.length || 20} ITEMS`, action: 'trending', stroke: '#3EC8F5' },
+    { icon: Clock, label: 'Recent', small: 'NEW IN', action: 'recent', stroke: '#4FE3AE' },
+    { icon: Gift, label: 'Deals', small: `${featuredProducts.length || 0} LIVE`, action: 'deals', stroke: '#9BFFDD' },
+  ];
+
   return (
-    <div className="min-h-screen bg-background pb-24">
-      {/* Header with vibrant gradient */}
-      <motion.header
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="sticky top-0 z-40 bg-gradient-to-r from-slate-900 via-emerald-900 to-slate-900 px-4 pt-3 pb-3 safe-top shadow-lg"
-      >
-        {/* Decorative elements */}
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-br from-white/10 to-transparent rounded-full -translate-y-24 translate-x-24" />
-          <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-white/10 to-transparent rounded-full translate-y-16 -translate-x-16" />
-          <div className="absolute top-1/2 left-1/2 w-64 h-64 bg-gradient-to-r from-white/5 to-white/5 rounded-full -translate-x-1/2 -translate-y-1/2 blur-3xl" />
-        </div>
+    <div className="home-v3 min-h-screen pb-28" style={{ background: 'var(--sheet)' }}>
+      {/* ══ DARK ZONE ══ */}
+      <div className="dark-zone">
+        <div className="glow-blob b1" />
+        <div className="glow-blob b2" />
 
-        <div className="relative z-10">
-          <div className="flex items-center justify-between mb-3">
+        <header
+          className="sticky top-0 z-20 px-5 pt-5 pb-3.5"
+          style={{ background: 'linear-gradient(180deg, rgba(4,36,30,.9) 58%, rgba(4,36,30,0) 100%)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}
+        >
+          <div className="flex items-center gap-3">
             <motion.div
-              className="flex items-center gap-2"
-              whileHover={{ scale: 1.02 }}
-              transition={{ type: 'spring', stiffness: 400 }}
-            >
-              <motion.div
-                className="relative"
-                whileHover={{ rotate: [0, -5, 5, 0] }}
-                transition={{ duration: 0.5 }}
-              >
-                <div className="absolute inset-0 bg-white/20 rounded-xl blur-md" />
-                <img
-                  src={logo}
-                  alt="Saaga Online"
-                  className="relative w-9 h-9 rounded-lg object-contain aspect-square ring-2 ring-white/30"
-                />
-              </motion.div>
-              <div>
-                <h1 className="font-bold text-base leading-tight text-white">Saaga Online</h1>
-                <button 
-                  onClick={() => navigate(isAuthenticated ? '/addresses' : '/auth')}
-                  className="flex items-center gap-1 text-white/70 text-sm hover:text-primary transition-colors"
-                >
-                  <MapPin className="w-3.5 h-3.5 text-primary" />
-                  {isAuthenticated ? 'Home' : 'Select Location'}
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </motion.div>
-            <NotificationSheet />
-          </div>
-
-          <SearchAutosuggest onSearch={handleSearch} />
-        </div>
-      </motion.header>
-
-      {/* Next Shipping Date Banner - Vibrant */}
-      {nextShippingDate && (
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mx-4 mt-2 p-2.5 bg-gradient-to-r from-teal/15 via-primary/10 to-teal/15 border border-teal/30 rounded-xl"
-        >
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-teal to-primary flex items-center justify-center flex-shrink-0">
-              <Truck className="w-4 h-4 text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-[11px] text-muted-foreground">Next Delivery:</span>
-                <div className="flex items-center gap-1">
-                  <Calendar className="w-3 h-3 text-teal" />
-                  <span className="font-semibold text-xs">{formatShippingDate(nextShippingDate)}</span>
-                </div>
-                {orderWindowCloseDate && (
-                  <div className="flex items-center gap-1">
-                    <Timer className="w-3 h-3 text-coral" />
-                    <span className="text-[11px] text-muted-foreground">Order by: <span className="font-medium text-coral">{formatShippingDate(orderWindowCloseDate)}</span></span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </motion.div>
-      )}
-
-      {/* Promo Banner - First 100 customers offer */}
-      <PromoBanner onShopNow={() => navigate('/categories')} />
-
-      {/* Quick Actions - Vibrant */}
-      <motion.section
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="px-4 mt-5"
-      >
-        <div className="grid grid-cols-3 gap-3">
-          {[
-            { icon: TrendingUp, label: 'Trending', color: 'bg-gradient-to-br from-coral/20 to-pink/20 text-coral', activeColor: 'from-coral to-pink', action: 'trending' as QuickAction },
-            { icon: Clock, label: 'Recent', color: 'bg-gradient-to-br from-primary/20 to-teal/20 text-primary', activeColor: 'from-primary to-teal', action: 'recent' as QuickAction },
-            { icon: Gift, label: 'Deals', color: 'bg-gradient-to-br from-purple/20 to-pink/20 text-purple', activeColor: 'from-purple to-pink', action: 'deals' as QuickAction },
-          ].map((item, idx) => (
-            <motion.button
-              key={item.label}
-              whileHover={{ scale: 1.05, y: -2 }}
-              whileTap={{ scale: 0.95 }}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 + idx * 0.1 }}
-              onClick={() => handleQuickAction(item.action)}
-              className={`flex flex-col items-center gap-1.5 p-3 rounded-xl shadow-sm transition-all ${
-                activeQuickAction === item.action 
-                  ? `bg-gradient-to-r ${item.activeColor} text-white shadow-lg` 
-                  : item.color
-              }`}
-            >
-              <item.icon className="w-5 h-5" />
-              <span className="text-xs font-medium">{item.label}</span>
-            </motion.button>
-          ))}
-        </div>
-      </motion.section>
-
-      {/* Categories with enhanced animations */}
-      <motion.section
-        variants={containerVariants}
-        initial="hidden"
-        animate="show"
-        className="mt-6"
-      >
-        <div className="flex items-center justify-between px-4 mb-3">
-          <h2 className="font-bold text-lg">Categories</h2>
-          <motion.button 
-            whileHover={{ x: 3 }}
-            onClick={() => navigate('/categories')}
-            className="text-sm text-primary font-semibold flex items-center gap-1"
-          >
-            See all
-            <ChevronRight className="w-4 h-4" />
-          </motion.button>
-        </div>
-        <div className="flex gap-3 overflow-x-auto px-4 no-scrollbar pb-2">
-          <motion.div variants={itemVariants}>
-            <CategoryCard
-              category={{ id: 'all', name: 'All', slug: 'all', productCount: categories.reduce((sum, c) => sum + (c.productCount || 0), 0) }}
-              isActive={!selectedCategory && !activeQuickAction}
-              onClick={() => {
-                setSelectedCategory(null);
-                setActiveQuickAction(null);
-                setDisplayedProducts(trendingProducts);
-                setShowLoadMore(true);
+              className="w-[46px] h-[46px] rounded-[15px] grid place-items-center flex-none"
+              whileHover={{ rotate: [0, -5, 5, 0] }}
+              transition={{ duration: 0.5 }}
+              style={{
+                background: 'linear-gradient(150deg,var(--mint) 0%, var(--emerald) 40%, var(--blue) 100%)',
+                boxShadow: '0 12px 26px -10px rgba(79,227,174,.85), inset 0 1px 0 rgba(255,255,255,.5)',
               }}
-            />
-          </motion.div>
-          {categories.map((category, idx) => (
-            <motion.div 
-              key={category.id} 
-              variants={itemVariants}
-              custom={idx}
             >
-              <CategoryCard
-                category={category}
-                isActive={false}
-                onClick={() => navigate(`/category/${encodeURIComponent(category.name)}`)}
-              />
+              <img src={logo} alt="Saaga Online" className="w-8 h-8 rounded-lg object-contain" />
             </motion.div>
-          ))}
-        </div>
-      </motion.section>
-
-      {/* Featured Products with enhanced animations */}
-      {!selectedCategory && !activeQuickAction && featuredProducts.length > 0 && (
-        <motion.section
-          variants={containerVariants}
-          initial="hidden"
-          animate="show"
-          className="mt-6"
-        >
-          <div className="flex items-center justify-between px-4 mb-3">
-            <div className="flex items-center gap-2">
-              <motion.div
-                animate={{ scale: [1, 1.1, 1] }}
-                transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+            <div className="min-w-0">
+              <div className="font-display font-extrabold text-[20px] tracking-[-.025em] leading-tight" style={{ color: '#F2FFFA' }}>
+                Saaga Online
+              </div>
+              <button
+                onClick={() => navigate(isAuthenticated ? '/addresses' : '/auth')}
+                className="flex items-center gap-1.5 mt-0.5 text-[12.5px] font-medium"
+                style={{ color: 'var(--muted-d)' }}
               >
-                <Sparkles className="w-5 h-5 text-warning" />
-              </motion.div>
-              <h2 className="font-bold text-lg">Featured Products</h2>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z" stroke="#4FE3AE" strokeWidth={2.2} />
+                  <circle cx="12" cy="10" r="2.4" fill="#4FE3AE" />
+                </svg>
+                Deliver to <b style={{ color: '#EAFBF5', fontWeight: 700 }}>{isAuthenticated ? 'Home' : 'Select Location'}</b>
+                <ChevronRight className="w-3 h-3" />
+              </button>
+            </div>
+            <div className="ml-auto flex-none">
+              <NotificationSheet />
             </div>
           </div>
-          <div className="flex gap-4 overflow-x-auto px-4 no-scrollbar pb-2">
-            {featuredProducts.map((product, idx) => (
-              <motion.div 
-                key={product.id} 
-                variants={itemVariants}
-                custom={idx}
-                whileHover={{ scale: 1.03, y: -5 }}
-                className="w-[160px] flex-shrink-0"
-              >
-                <ProductCard
-                  product={product}
-                  onClick={() => navigate(`/product/${product.id}`)}
-                />
-              </motion.div>
-            ))}
-          </div>
-        </motion.section>
-      )}
 
-      {/* Trending Products Grid with staggered animations */}
-      <motion.section
-        variants={containerVariants}
-        initial="hidden"
-        animate="show"
-        className="mt-6 px-4"
-      >
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-bold text-lg">
-            {activeQuickAction 
-              ? activeQuickAction === 'trending' ? 'Trending Products'
-                : activeQuickAction === 'recent' ? 'Recently Added'
-                : 'Special Deals'
-              : selectedCategory || 'Trending Products'}
-          </h2>
-          <span className="text-xs text-muted-foreground bg-secondary px-2 py-1 rounded-full">
-            {displayedProducts.length} items
-          </span>
+          <div className="mt-3.5">
+            <SearchAutosuggest onSearch={handleSearch} />
+          </div>
+        </header>
+
+        {/* Shipping window */}
+        {nextShippingDate && (
+          <section
+            className="rise relative z-[2]"
+            style={{
+              margin: '12px 20px 0',
+              padding: '11px 14px 12px',
+              borderRadius: 18,
+              background: 'linear-gradient(140deg, rgba(255,255,255,.11), rgba(255,255,255,.04))',
+              border: '1px solid var(--line-d)',
+              backdropFilter: 'blur(10px)',
+              WebkitBackdropFilter: 'blur(10px)',
+            }}
+          >
+            <div className="flex items-center gap-2.5">
+              <span
+                className="ship-icon-ping relative w-[33px] h-[33px] rounded-[11px] grid place-items-center flex-none"
+                style={{ background: 'linear-gradient(140deg,var(--emerald),#0A3C63)', boxShadow: '0 12px 22px -10px rgba(15,185,129,.85)' }}
+              >
+                <Truck className="w-4 h-4" style={{ color: '#EAFBF5' }} />
+              </span>
+              <div>
+                <div className="font-mono-v3 text-[8.5px] tracking-[.14em] uppercase" style={{ color: 'var(--muted-d)' }}>Next delivery</div>
+                <div className="font-display font-bold text-[14.5px] tracking-[-.025em] mt-0.5" style={{ color: '#F2FFFA' }}>
+                  {formatShippingDate(nextShippingDate)}
+                </div>
+              </div>
+              {orderWindowCloseDate && (
+                <div className="ml-auto text-right">
+                  <div className="font-mono-v3 text-[8.5px] tracking-[.14em] uppercase" style={{ color: 'var(--muted-d)' }}>
+                    Order by
+                  </div>
+                  <div className="font-display font-bold text-[14px] tracking-[-.02em] mt-0.5" style={{ color: '#F2FFFA' }}>
+                    {formatShippingDate(orderWindowCloseDate)}
+                  </div>
+                  {cutoffText && (
+                    <div className="font-mono-v3 text-[12.5px] font-bold mt-0.5" style={{ color: cutoffText.startsWith('0d') || cutoffText === 'Window closed' ? '#FFB25C' : 'var(--cyan)' }}>
+                      {cutoffText}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Lamp hero — press and hold to claim */}
+        <LampHero />
+
+        {/* Quick action rail */}
+        <div className="rise relative z-[2] grid grid-cols-3 gap-2.5" style={{ margin: '12px 20px 0' }}>
+          {railItems.map((item) => {
+            const isActive = activeQuickAction === item.action;
+            return (
+              <button
+                key={item.label}
+                onClick={() => handleQuickAction(item.action)}
+                className="grid justify-items-center gap-1.5 rounded-[17px] py-2.5 px-2 transition-all"
+                style={{
+                  border: '1px solid var(--line-d)',
+                  background: isActive ? 'linear-gradient(120deg,#05473A,#0A3C63)' : 'rgba(255,255,255,.06)',
+                  color: '#EAFBF5',
+                }}
+              >
+                <item.icon className="w-[19px] h-[19px]" style={{ color: item.stroke }} />
+                <span className="text-[11.5px] font-bold tracking-[-.01em]">{item.label}</span>
+                <small className="font-mono-v3 text-[9px] tracking-[.06em]" style={{ color: 'var(--muted-d)' }}>{item.small}</small>
+              </button>
+            );
+          })}
         </div>
-        <div className="grid grid-cols-2 gap-4">
-          {isLoading
-            ? Array.from({ length: 6 }).map((_, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: i * 0.1 }}
-                >
-                  <ProductCardSkeleton />
+      </div>
+
+      {/* ══ LIGHT SHELF ══ */}
+      <div className="relative z-[3] -mt-[22px] rounded-t-[34px]" style={{ background: 'var(--sheet)', boxShadow: '0 -18px 40px -18px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.9)', paddingTop: 10 }}>
+        <div className="w-[42px] h-1 rounded-full mx-auto" style={{ background: 'rgba(7,48,42,.16)' }} />
+        <div className="font-mono-v3 text-[9.5px] tracking-[.16em] uppercase" style={{ margin: '12px 20px 0', color: 'var(--muted-l)' }}>
+          {totalProductCount > 0 ? `${totalProductCount} items in stock` : 'Fresh groceries, delivered'}
+        </div>
+
+        <div className="flex items-end justify-between" style={{ margin: '14px 20px 12px' }}>
+          <h2 className="font-display font-bold text-[21px] tracking-[-.035em]" style={{ color: '#07302A' }}>Shop by aisle</h2>
+          <button onClick={() => navigate('/categories')} className="font-mono-v3 text-[10.5px] tracking-[.1em] uppercase font-semibold" style={{ color: 'var(--blue)' }}>
+            See all
+          </button>
+        </div>
+        <AisleRail
+          categories={categories}
+          onSelectAll={() => {
+            setSelectedCategory(null);
+            setActiveQuickAction(null);
+            setDisplayedProducts(trendingProducts);
+            setShowLoadMore(true);
+          }}
+          onSelectCategory={(name) => navigate(`/category/${encodeURIComponent(name)}`)}
+        />
+
+        {/* Featured Products */}
+        {!selectedCategory && !activeQuickAction && featuredProducts.length > 0 && (
+          <motion.section
+            variants={containerVariants}
+            initial="hidden"
+            animate="show"
+            style={{ marginTop: 22 }}
+          >
+            <div className="flex items-center justify-between" style={{ margin: '0 20px 12px' }}>
+              <div className="flex items-center gap-2">
+                <motion.div animate={{ scale: [1, 1.1, 1] }} transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}>
+                  <Sparkles className="w-5 h-5" style={{ color: 'var(--emerald)' }} />
                 </motion.div>
-              ))
-            : displayedProducts.map((product, idx) => (
-                <motion.div 
-                  key={product.id} 
-                  variants={itemVariants}
-                  custom={idx}
-                  whileHover={{ scale: 1.02 }}
-                >
-                  <ProductCard
-                    product={product}
-                    onClick={() => navigate(`/product/${product.id}`)}
-                  />
+                <h2 className="font-display font-bold text-[21px] tracking-[-.035em]" style={{ color: '#07302A' }}>Featured</h2>
+              </div>
+            </div>
+            <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2" style={{ padding: '0 20px' }}>
+              {featuredProducts.map((product, idx) => (
+                <motion.div key={product.id} variants={itemVariants} custom={idx} className="w-[160px] flex-shrink-0">
+                  <ProductCard product={product} onClick={() => navigate(`/product/${product.id}`)} />
                 </motion.div>
               ))}
-        </div>
-        
-        {/* Load More Button */}
-        {!isLoading && showLoadMore && displayedProducts.length > 0 && !selectedCategory && !activeQuickAction && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mt-6 text-center"
-          >
-            <Button 
-              variant="outline" 
-              size="lg" 
-              onClick={loadMoreProducts}
-              disabled={isLoadingMore}
-              className="w-full max-w-xs"
-            >
-              {isLoadingMore ? 'Loading...' : 'Load More Products'}
-            </Button>
-          </motion.div>
+            </div>
+          </motion.section>
         )}
-        
-        {!isLoading && displayedProducts.length === 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center py-12"
-          >
-            <p className="text-muted-foreground">No products available</p>
-          </motion.div>
-        )}
-      </motion.section>
+
+        {/* Trending / filtered grid */}
+        <motion.section variants={containerVariants} initial="hidden" animate="show" style={{ marginTop: 22 }}>
+          <div className="flex items-end justify-between" style={{ margin: '0 20px 12px' }}>
+            <h2 className="font-display font-bold text-[21px] tracking-[-.035em]" style={{ color: '#07302A' }}>
+              {activeQuickAction
+                ? activeQuickAction === 'trending' ? 'Trending this week'
+                  : activeQuickAction === 'recent' ? 'Recently added'
+                  : 'Special deals'
+                : selectedCategory || 'Trending this week'}
+            </h2>
+            <span className="font-mono-v3 text-[10.5px]" style={{ color: 'var(--muted-l)' }}>
+              {displayedProducts.length} ITEMS
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-3" style={{ padding: '0 20px' }}>
+            {isLoading
+              ? Array.from({ length: 6 }).map((_, i) => (
+                  <motion.div key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.1 }}>
+                    <ProductCardSkeleton />
+                  </motion.div>
+                ))
+              : displayedProducts.map((product, idx) => (
+                  <motion.div key={product.id} variants={itemVariants} custom={idx}>
+                    <ProductCard product={product} onClick={() => navigate(`/product/${product.id}`)} />
+                  </motion.div>
+                ))}
+          </div>
+
+          {!isLoading && showLoadMore && displayedProducts.length > 0 && !selectedCategory && !activeQuickAction && (
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-6 text-center px-5">
+              <Button variant="outline" size="lg" onClick={loadMoreProducts} disabled={isLoadingMore} className="w-full max-w-xs">
+                {isLoadingMore ? 'Loading...' : 'Load More Products'}
+              </Button>
+            </motion.div>
+          )}
+
+          {!isLoading && displayedProducts.length === 0 && (
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center py-12">
+              <p className="text-muted-foreground">No products available</p>
+            </motion.div>
+          )}
+        </motion.section>
+
+        <div style={{ height: 40 }} />
+      </div>
+
+      <CartBar />
     </div>
   );
 }
