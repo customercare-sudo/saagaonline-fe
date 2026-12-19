@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Plus, Minus, Star, Heart } from 'lucide-react';
-import { Product } from '@/lib/api';
+import { Product, normalizeProduct, isOnDeal } from '@/lib/api';
 import { useCart } from '@/contexts/CartContext';
 import { useWishlist } from '@/contexts/WishlistContext';
 
@@ -16,18 +16,23 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
 
   const cartItem = items.find((item) => item.productId === product.id);
   const quantity = cartItem?.quantity || 0;
+  const outOfStock = !product.inStock || product.stock <= 0;
 
-  // Use API discount fields or fallback to existing logic
-  const hasDiscount = product.hasDiscount || (product.discountPercent && product.discountPercent > 0) || (product.discount && product.discount > 0);
-  const discountPercent = product.discountPercent || product.discount || 0;
-  const displayPrice = product.discountedPrice || product.price;
-  const originalPrice = product.originalPrice || (hasDiscount ? product.price : undefined);
+  // Products arrive normalized (see normalizeProduct in api.ts): `price` is what
+  // the customer pays, `originalPrice` is the struck-through list price.
+  const normalized = normalizeProduct(product);
+  const displayPrice = normalized.price;
+  const originalPrice = isOnDeal(normalized) ? normalized.originalPrice : undefined;
+  const hasDiscount = !!originalPrice;
+  const discountPercent = hasDiscount
+    ? normalized.discount || Math.round((1 - displayPrice / originalPrice!) * 100)
+    : 0;
 
   const tagText = hasDiscount && discountPercent > 0 ? `${discountPercent}% OFF` : product.featured ? 'FEATURED' : null;
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
-    addToCart(product);
+    addToCart(normalized);
   };
 
   const handleUpdateQuantity = (e: React.MouseEvent, newQuantity: number) => {
@@ -43,7 +48,14 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
       className="relative rounded-[20px] p-2 pb-3.5 bg-white border border-[rgba(7,48,42,.07)] shadow-[0_4px_12px_-6px_rgba(7,48,42,.25)] hover:shadow-[0_18px_32px_-16px_rgba(7,48,42,.4)] transition-shadow duration-300 cursor-pointer group overflow-hidden"
     >
       <div className="relative h-[122px] rounded-[14px] bg-white grid place-items-center overflow-hidden">
-        {tagText && (
+        {outOfStock ? (
+          <span
+            className="absolute top-2 left-2 z-10 font-mono text-[8.5px] tracking-[.08em] px-2 py-1 rounded-lg text-white font-semibold"
+            style={{ background: '#8A8A8A' }}
+          >
+            OUT OF STOCK
+          </span>
+        ) : tagText && (
           <span
             className="absolute top-2 left-2 z-10 font-mono text-[8.5px] tracking-[.08em] px-2 py-1 rounded-lg text-white font-semibold"
             style={{ background: 'linear-gradient(120deg,#05473A,#0A3C63)' }}
@@ -65,7 +77,7 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
         <img
           src={product.imageUrl || '/placeholder.svg'}
           alt={product.name}
-          className="w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.06]"
+          className={`w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.06] ${outOfStock ? 'opacity-40 grayscale' : ''}`}
           onError={(e) => {
             const target = e.target as HTMLImageElement;
             target.src = '/placeholder.svg';
@@ -97,7 +109,9 @@ export function ProductCard({ product, onClick }: ProductCardProps) {
             )}
           </div>
 
-          {quantity > 0 ? (
+          {outOfStock ? (
+            <span className="text-[9.5px] font-semibold text-[#A6BEBA] shrink-0 whitespace-nowrap">Unavailable</span>
+          ) : quantity > 0 ? (
             <div className="v3-stepper shrink-0">
               <button onClick={(e) => handleUpdateQuantity(e, quantity - 1)} className="w-5 h-5 grid place-items-center text-[#04241E]">
                 <Minus className="w-3 h-3" />

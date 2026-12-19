@@ -1,8 +1,8 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { ShoppingCart, Trash2, ArrowRight, AlertCircle } from 'lucide-react';
 
-const MIN_ORDER_AMOUNT = 2;
 import { useNavigate } from 'react-router-dom';
+import { MIN_ORDER_AMOUNT } from '@/lib/constants';
 import { PageHeader } from '@/components/PageHeader';
 import { CartItem } from '@/components/CartItem';
 import { Button } from '@/components/ui/button';

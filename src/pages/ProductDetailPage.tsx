@@ -4,7 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Star, Minus, Plus, ArrowLeft, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageLoader } from '@/components/LoadingSpinner';
-import { productsApi, Product } from '@/lib/api';
+import { productsApi, Product, isOnDeal } from '@/lib/api';
 import { useCart } from '@/contexts/CartContext';
 import { useWishlist } from '@/contexts/WishlistContext';
 
@@ -145,7 +145,7 @@ export default function ProductDetailPage() {
         {/* Price */}
         <div className="flex items-baseline gap-3 mb-4">
           <span className="font-mono-v3 text-3xl font-bold text-[#07302A]">${product.price.toFixed(2)}</span>
-          {product.originalPrice && product.originalPrice > product.price && (
+          {isOnDeal(product) && product.originalPrice && (
             <>
               <span className="font-mono-v3 text-lg text-[#A6BEBA] line-through">
                 ${product.originalPrice.toFixed(2)}

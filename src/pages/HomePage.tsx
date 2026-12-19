@@ -9,11 +9,14 @@ import { SearchAutosuggest } from '@/components/SearchAutosuggest';
 import { LampHero } from '@/components/LampHero';
 import { AisleRail } from '@/components/AisleRail';
 import { CartBar } from '@/components/CartBar';
+import { OrderAgain } from '@/components/OrderAgain';
 import { Button } from '@/components/ui/button';
-import { productsApi, categoriesApi, shippingDatesApi, Product, Category } from '@/lib/api';
+import { productsApi, categoriesApi, shippingDatesApi, promotionsApi, Product, Category, PromotionItem, isInStock, isOnDeal } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
+import { rewardsApi } from '@/lib/rewardsApi';
 import logo from '@/assets/logo.jpg';
-import { format, parseISO } from 'date-fns';
+import { endOfDay, format, parseISO } from 'date-fns';
+import { formatEtaRange } from '@/lib/utils';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -28,11 +31,35 @@ const itemVariants = {
   show: { opacity: 1, y: 0 },
 };
 
-type QuickAction = 'trending' | 'recent' | 'deals' | null;
+// Popularity score: reviews/ratings are the real demand signal; featured and
+// discounted items get a boost. Ties fall back to newest first.
+const popularityScore = (p: Product) =>
+  (p.reviewCount || 0) * 2 + (p.rating || 0) * 3 + (p.featured ? 25 : 0) + (p.hasDiscount || p.originalPrice ? 5 : 0);
+const rankByPopularity = (list: Product[]) =>
+  [...list].sort(
+    (a, b) =>
+      popularityScore(b) - popularityScore(a) ||
+      (b.createdAt ? new Date(b.createdAt).getTime() : 0) - (a.createdAt ? new Date(a.createdAt).getTime() : 0)
+  );
+
+type QuickAction ='trending' | 'recent' | 'deals' | null;
 
 export default function HomePage() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
+  const [rewards, setRewards] = useState<{ balance: number; spinReady: boolean } | null>(null);
+
+  // Points balance for the Rewards strip; silently skipped if the rewards service is unreachable
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setRewards(null);
+      return;
+    }
+    rewardsApi
+      .get({ limit: 1 })
+      .then((r) => setRewards({ balance: r.balance, spinReady: !!(r.spin?.enabled && r.spin.available) }))
+      .catch(() => {});
+  }, [isAuthenticated]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
   const [trendingProducts, setTrendingProducts] = useState<Product[]>([]);
@@ -44,15 +71,27 @@ export default function HomePage() {
   const [orderWindowCloseDate, setOrderWindowCloseDate] = useState<string | null>(null);
   const [showLoadMore, setShowLoadMore] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [lastKey, setLastKey] = useState<string | null>(null);
   const [cutoffText, setCutoffText] = useState<string | null>(null);
+  const [dealsCount, setDealsCount] = useState(0);
+  const [promotions, setPromotions] = useState<PromotionItem[]>([]);
 
   useEffect(() => {
     loadData();
     loadShippingDate();
     // warm the full-catalog cache in the background so Search (which does local
     // client-side matching) doesn't hit a multi-second cold fetch on first use
-    productsApi.getAllCached().catch(() => {});
+    productsApi
+      .getAllCached()
+      .then((all) => setDealsCount(all.filter((p) => isInStock(p) && isOnDeal(p)).length))
+      .catch(() => {});
+    // Order-level offers (coupons like "$20 off over $99") also count as deals
+    promotionsApi
+      .getActive()
+      .then((res) => {
+        const list = res?.promotions?.length ? res.promotions : res?.promotion ? [res.promotion] : [];
+        setPromotions(list.filter((p) => p.code && !p.soldOut));
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -72,7 +111,9 @@ export default function HomePage() {
       return;
     }
     const tick = () => {
-      const cutoff = parseISO(orderWindowCloseDate);
+      // Date-only values (e.g. "2026-10-14") mean the window closes at the END of that day
+      const parsed = parseISO(orderWindowCloseDate);
+      const cutoff = /^\d{4}-\d{2}-\d{2}$/.test(orderWindowCloseDate) ? endOfDay(parsed) : parsed;
       const ms = cutoff.getTime() - Date.now();
       if (ms <= 0) {
         setCutoffText('Window closed');
@@ -90,25 +131,26 @@ export default function HomePage() {
 
   // Filter products with stock > 0 (in stock)
   const filterInStockProducts = (products: Product[]) => {
-    return products.filter(p => p.stock > 0);
+    return products.filter(isInStock);
   };
 
   const loadData = async () => {
     setIsLoading(true);
     try {
-      const [categoriesRes, featuredRes, trendingRes] = await Promise.all([
+      // Load the whole catalog up front; the backend's sort=popular is a no-op,
+      // so Trending is ranked client-side from popularity signals.
+      const [categoriesRes, featuredRes, allProducts] = await Promise.all([
         categoriesApi.getAll(),
         productsApi.getAll({ featured: true, limit: 10 }),
-        productsApi.getAll({ sort: 'popular', limit: 20 }),
+        productsApi.getAllCached(),
       ]);
       setCategories(categoriesRes.categories || []);
       setFeaturedProducts(filterInStockProducts(featuredRes.products || []));
-      const trending = filterInStockProducts(trendingRes.products || []);
+      const trending = rankByPopularity(filterInStockProducts(allProducts)).slice(0, 20);
       setTrendingProducts(trending);
       setDisplayedProducts(trending);
-      // Store the lastKey from the initial trending load for pagination
-      setLastKey(trendingRes.lastKey || null);
-      setShowLoadMore(!!trendingRes.lastKey);
+      // More products are always available via the full-catalog cache (see loadMoreProducts)
+      setShowLoadMore(true);
     } catch (error) {
       console.error('Failed to load data:', error);
     } finally {
@@ -145,23 +187,22 @@ export default function HomePage() {
     }
   };
 
+  // The backend's `sort=popular&limit=20` response carries no lastKey, so the
+  // server can't page past the first 20. Page through the (cached) full catalog
+  // client-side instead, skipping anything already on screen.
+  const LOAD_MORE_BATCH = 40;
   const loadMoreProducts = async () => {
     setIsLoadingMore(true);
     try {
-      const res = await productsApi.getAll({ limit: 100, lastKey: lastKey || undefined });
-      const newProducts = filterInStockProducts(res.products || []);
+      const all = filterInStockProducts(await productsApi.getAllCached());
+      const shown = new Set(displayedProducts.map(p => p.id));
+      const remaining = all.filter(p => !shown.has(p.id));
+      const batch = remaining.slice(0, LOAD_MORE_BATCH);
       setDisplayedProducts(prev => {
         const existingIds = new Set(prev.map(p => p.id));
-        const uniqueNew = newProducts.filter(p => !existingIds.has(p.id));
-        return [...prev, ...uniqueNew];
+        return [...prev, ...batch.filter(p => !existingIds.has(p.id))];
       });
-      if (res.lastKey) {
-        setLastKey(res.lastKey);
-        setShowLoadMore(true);
-      } else {
-        setLastKey(null);
-        setShowLoadMore(false);
-      }
+      setShowLoadMore(remaining.length > batch.length);
     } catch (error) {
       console.error('Failed to load more products:', error);
     } finally {
@@ -183,21 +224,35 @@ export default function HomePage() {
     setIsLoading(true);
 
     try {
-      let res;
-      switch (action) {
-        case 'trending':
-          res = await productsApi.getAll({ sort: 'popular', limit: 20 });
-          break;
-        case 'recent':
-          res = await productsApi.getAll({ sort: 'newest', limit: 20 });
-          break;
-        case 'deals':
-          res = await productsApi.getAll({ featured: true, limit: 20 });
-          break;
-        default:
-          res = await productsApi.getAll({ limit: 30 });
+      if (action === 'recent') {
+        // Backend's sort=newest param is a no-op (ignored server-side), so
+        // "Recent" is sorted client-side by the real createdAt field instead —
+        // otherwise it just returned the same list as Trending.
+        const all = await productsApi.getAllCached();
+        const sorted = [...all].sort((a, b) => {
+          const at = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const bt = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return bt - at;
+        });
+        setDisplayedProducts(filterInStockProducts(sorted).slice(0, 20));
+      } else if (action === 'deals') {
+        // Deals = any in-stock product with a discount (e.g. 10% off), biggest saving first.
+        const all = await productsApi.getAllCached();
+        const pct = (p: Product) => (p.originalPrice ? 1 - p.price / p.originalPrice : 0);
+        const deals = all.filter((p) => isInStock(p) && isOnDeal(p)).sort((a, b) => pct(b) - pct(a));
+        setDealsCount(deals.length);
+        setDisplayedProducts(deals);
+      } else {
+        let res;
+        switch (action) {
+          case 'trending':
+            res = { products: rankByPopularity(filterInStockProducts(await productsApi.getAllCached())).slice(0, 20) };
+            break;
+          default:
+            res = await productsApi.getAll({ limit: 30 });
+        }
+        setDisplayedProducts(filterInStockProducts(res.products || []));
       }
-      setDisplayedProducts(filterInStockProducts(res.products || []));
       setShowLoadMore(false);
     } catch (error) {
       console.error('Failed to load products:', error);
@@ -229,7 +284,7 @@ export default function HomePage() {
   const railItems: { icon: typeof TrendingUp; label: string; small: string; action: QuickAction; stroke: string }[] = [
     { icon: TrendingUp, label: 'Trending', small: `${trendingProducts.length || 20} ITEMS`, action: 'trending', stroke: '#3EC8F5' },
     { icon: Clock, label: 'Recent', small: 'NEW IN', action: 'recent', stroke: '#4FE3AE' },
-    { icon: Gift, label: 'Deals', small: `${featuredProducts.length || 0} LIVE`, action: 'deals', stroke: '#9BFFDD' },
+    { icon: Gift, label: 'Deals', small: `${dealsCount + promotions.length} LIVE`, action: 'deals', stroke: '#9BFFDD' },
   ];
 
   return (
@@ -304,9 +359,9 @@ export default function HomePage() {
                 <Truck className="w-4 h-4" style={{ color: '#EAFBF5' }} />
               </span>
               <div>
-                <div className="font-mono-v3 text-[8.5px] tracking-[.14em] uppercase" style={{ color: 'var(--muted-d)' }}>Next delivery</div>
+                <div className="font-mono-v3 text-[8.5px] tracking-[.14em] uppercase" style={{ color: 'var(--muted-d)' }}>ETA</div>
                 <div className="font-display font-bold text-[14.5px] tracking-[-.025em] mt-0.5" style={{ color: '#F2FFFA' }}>
-                  {formatShippingDate(nextShippingDate)}
+                  {formatEtaRange(nextShippingDate)}
                 </div>
               </div>
               {orderWindowCloseDate && (
@@ -328,7 +383,7 @@ export default function HomePage() {
           </section>
         )}
 
-        {/* Lamp hero — press and hold to claim */}
+        {/* Lamp hero — swipeable carousel of all active coupon offers */}
         <LampHero />
 
         {/* Quick action rail */}
@@ -353,6 +408,36 @@ export default function HomePage() {
             );
           })}
         </div>
+
+        {/* Rewards hint */}
+        <button
+          onClick={() => navigate('/rewards')}
+          className="rise relative z-[2] flex items-center gap-3 text-left w-[calc(100%-40px)]"
+          style={{
+            margin: '12px 20px 22px',
+            padding: '11px 14px',
+            borderRadius: 18,
+            background: 'linear-gradient(140deg, rgba(245,184,61,.2), rgba(255,255,255,.05))',
+            border: '1px solid rgba(245,184,61,.35)',
+            color: '#F2FFFA',
+          }}
+        >
+          <span className="w-[33px] h-[33px] rounded-[11px] grid place-items-center flex-none" style={{ background: 'linear-gradient(140deg,#F5B83D,#E08A1E)', boxShadow: '0 12px 22px -10px rgba(245,184,61,.85)' }}>
+            <Sparkles className="w-4 h-4" style={{ color: '#07302A' }} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-display font-bold text-[14px] tracking-[-.02em]">Earn points on every order</span>
+            <span className="block text-[11.5px]" style={{ color: 'var(--muted-d)' }}>
+              {isAuthenticated && rewards ? `${rewards.balance.toLocaleString()} pts · tap to view rewards` : 'Plus a free lucky spin every month'}
+            </span>
+          </span>
+          {rewards?.spinReady && (
+            <span className="font-mono-v3 text-[9.5px] font-bold tracking-[.08em] uppercase px-2 py-1 rounded-full flex-none" style={{ background: '#F5B83D', color: '#07302A' }}>
+              Spin ready
+            </span>
+          )}
+          <ChevronRight className="w-4 h-4 flex-none" style={{ color: 'var(--muted-d)' }} />
+        </button>
       </div>
 
       {/* ══ LIGHT SHELF ══ */}
@@ -378,6 +463,9 @@ export default function HomePage() {
           }}
           onSelectCategory={(name) => navigate(`/category/${encodeURIComponent(name)}`)}
         />
+
+        {/* Previously ordered items — one-tap reorder */}
+        {!selectedCategory && !activeQuickAction && <OrderAgain />}
 
         {/* Featured Products */}
         {!selectedCategory && !activeQuickAction && featuredProducts.length > 0 && (
@@ -419,6 +507,27 @@ export default function HomePage() {
               {displayedProducts.length} ITEMS
             </span>
           </div>
+          {activeQuickAction === 'deals' && !isLoading && promotions.length > 0 && (
+            <div className="flex flex-col gap-2.5" style={{ padding: '0 20px', marginBottom: 14 }}>
+              {promotions.map((promo) => {
+                const min = promo.minPurchaseAmount ?? promo.minOrderAmount ?? 0;
+                const off = promo.discountType === 'percentage' ? `${promo.discountValue}% OFF` : `$${promo.discountValue} OFF`;
+                return (
+                  <div
+                    key={promo.code}
+                    className="rounded-[18px] p-4 text-white"
+                    style={{ background: 'linear-gradient(120deg,#05473A,#0A3C63)' }}
+                  >
+                    <p className="font-mono-v3 text-[10px] tracking-[.1em] opacity-80">{off}{min > 0 ? ` · MIN $${min}` : ''}</p>
+                    <p className="font-display font-bold text-[16px] mt-1">{promo.description || `Save ${off.toLowerCase()}`}</p>
+                    <p className="text-[12px] mt-1.5 opacity-90">
+                      Use code <span className="font-mono-v3 font-bold tracking-wider bg-white/15 px-2 py-0.5 rounded-md">{promo.code}</span> at checkout
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3" style={{ padding: '0 20px' }}>
             {isLoading
               ? Array.from({ length: 6 }).map((_, i) => (
@@ -441,9 +550,13 @@ export default function HomePage() {
             </motion.div>
           )}
 
-          {!isLoading && displayedProducts.length === 0 && (
+          {!isLoading && displayedProducts.length === 0 && !(activeQuickAction === 'deals' && promotions.length > 0) && (
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center py-12">
-              <p className="text-muted-foreground">No products available</p>
+              <p className="text-muted-foreground">
+                {activeQuickAction === 'deals'
+                  ? 'No deals right now — check back soon!'
+                  : 'No products available'}
+              </p>
             </motion.div>
           )}
         </motion.section>

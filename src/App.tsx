@@ -32,6 +32,12 @@ import CategoriesPage from "./pages/CategoriesPage";
 import UnsubscribePage from "./pages/UnsubscribePage";
 import PaymentReturnPage from "./pages/PaymentReturnPage";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
+import TermsPage from "./pages/TermsPage";
+import RewardsPage from "./pages/RewardsPage";
+import { ConsentGate } from "@/components/ConsentGate";
+import { PendingPayNowRecovery } from "@/components/PendingPayNowRecovery";
+import { ReferralHandler } from "@/components/ReferralHandler";
+import ReviewPage from "./pages/ReviewPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -89,14 +95,20 @@ const App = () => (
                     <Route path="/addresses/:addressId/edit" element={<EditAddressPage />} />
                     <Route path="/payment-methods" element={<PaymentMethodsPage />} />
                     <Route path="/support" element={<SupportPage />} />
+                    <Route path="/review" element={<ReviewPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
                     <Route path="/auth" element={<AuthPage />} />
                     <Route path="/unsubscribe" element={<UnsubscribePage />} />
                     <Route path="/payment-return" element={<PaymentReturnPage />} />
                     <Route path="/privacy" element={<PrivacyPolicyPage />} />
+                    <Route path="/terms" element={<TermsPage />} />
+                    <Route path="/rewards" element={<RewardsPage />} />
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                   <BottomNav />
+                  <ConsentGate />
+                  <PendingPayNowRecovery />
+                  <ReferralHandler />
                 </div>
               </BrowserRouter>
             </WishlistProvider>

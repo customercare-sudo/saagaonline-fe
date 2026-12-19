@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff, Mail, Lock, User, Phone, KeyRound } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { setPendingConsent } from '@/lib/consent';
+import { getStoredReferralCode, normalizeReferralCode, storeReferralCode } from '@/lib/referral';
+import { Eye, EyeOff, Mail, Lock, User, Phone, KeyRound, Gift } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,6 +31,9 @@ export default function AuthPage() {
   const [newPassword, setNewPassword] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
+  // Pre-filled when the visitor arrived through a friend's invite link (?ref=CODE)
+  const [inviteCode, setInviteCode] = useState(() => normalizeReferralCode(searchParams.get('ref')) || getStoredReferralCode() || '');
   const [confirmCode, setConfirmCode] = useState('');
   const [resetCode, setResetCode] = useState('');
 
@@ -70,9 +75,29 @@ export default function AuthPage() {
       return;
     }
 
+    if (!agreedToTerms) {
+      toast.error('Please agree to the Terms of Service and Privacy Policy');
+      return;
+    }
+
+    if (inviteCode.trim() && !normalizeReferralCode(inviteCode)) {
+      toast.error('That invite code doesn’t look right. Check it or leave it blank.');
+      return;
+    }
+
     setIsLoading(true);
     try {
-      await signUp(email, password, name, phone || undefined);
+      setPendingConsent(email);
+      // Sent to the server once they're signed in (see ReferralHandler)
+      storeReferralCode(inviteCode);
+      const userConfirmed = await signUp(email, password, name, phone || undefined);
+      if (userConfirmed) {
+        // No email verification required — sign the new account straight in.
+        await signIn(email, password);
+        toast.success('Account created! Welcome to Saaga Online.');
+        navigate('/');
+        return;
+      }
       setPendingEmail(email);
       setMode('confirm');
       toast.success('Check your email for confirmation code');
@@ -346,7 +371,39 @@ export default function AuthPage() {
               <p className="text-xs text-[#6D8F89]">Must be at least 8 characters</p>
             </div>
 
-            <Button type="submit" size="xl" className="w-full" disabled={isLoading}>
+            <div className="space-y-2">
+              <Label htmlFor="inviteCode" className="text-[#07302A]">Invite Code (Optional)</Label>
+              <div className="relative">
+                <Gift className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6D8F89]" />
+                <Input
+                  id="inviteCode"
+                  type="text"
+                  placeholder="Got a code from a friend?"
+                  value={inviteCode}
+                  onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
+                  maxLength={12}
+                  autoCapitalize="characters"
+                  className="pl-12 font-mono-v3 tracking-widest"
+                />
+              </div>
+              {inviteCode && <p className="text-xs text-[#0B6E52]">You and your friend both earn points after your first order.</p>}
+            </div>
+
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={agreedToTerms}
+                onChange={(e) => setAgreedToTerms(e.target.checked)}
+                className="mt-0.5 w-5 h-5 accent-[#0FB981] flex-shrink-0"
+              />
+              <span className="text-sm text-[#07302A]">
+                I agree to the{' '}
+                <Link to="/terms" className="text-[#0FB981] underline">Terms of Service</Link> and{' '}
+                <Link to="/privacy" className="text-[#0FB981] underline">Privacy Policy</Link>
+              </span>
+            </label>
+
+            <Button type="submit" size="xl" className="w-full" disabled={isLoading || !agreedToTerms}>
               {isLoading ? 'Creating account...' : 'Create Account'}
             </Button>
 

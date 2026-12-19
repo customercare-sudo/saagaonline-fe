@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Package, MapPin, CreditCard, Calendar, ArrowLeft, Phone, Tag } from 'lucide-react';
+import { Package, MapPin, CreditCard, Calendar, ArrowLeft, MessageCircle, Tag } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -162,6 +162,8 @@ export default function OrderDetailPage() {
               const name = item.product?.name || item.name || 'Product';
               const price = item.product?.price || item.price || 0;
               const subtotal = item.subtotal || price * item.quantity;
+              const weight = item.product?.weight || item.weight;
+              const unit = item.product?.unit || item.unit;
 
               return (
                 <div key={index} className="flex items-center gap-3">
@@ -176,7 +178,9 @@ export default function OrderDetailPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-sm truncate text-[#07302A]">{name}</p>
-                    <p className="text-xs text-[#6D8F89]">Qty: {item.quantity}</p>
+                    <p className="text-xs text-[#6D8F89]">
+                      {weight && unit && `${weight}${unit} · `}Qty: {item.quantity}
+                    </p>
                   </div>
                   <p className="font-mono-v3 font-semibold text-sm text-[#07302A]">${subtotal.toFixed(2)}</p>
                 </div>
@@ -235,10 +239,10 @@ export default function OrderDetailPage() {
           className="space-y-3 pt-2"
         >
           {canCancelOrder && (
-            <a href="tel:+6589672918" className="block">
+            <a href="https://wa.me/6589672918" target="_blank" rel="noopener noreferrer" className="block">
               <Button variant="outline" className="w-full">
-                <Phone className="w-4 h-4 mr-2" />
-                Contact Us to Cancel
+                <MessageCircle className="w-4 h-4 mr-2" />
+                WhatsApp Us to Cancel
               </Button>
             </a>
           )}

@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { User, MapPin, Package, CreditCard, HelpCircle, LogOut, ChevronRight, Settings, Heart } from 'lucide-react';
+import { User, MapPin, Package, CreditCard, HelpCircle, LogOut, ChevronRight, Settings, Heart, Star, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { userApi, UserProfile } from '@/lib/api';
+import { rewardsApi } from '@/lib/rewardsApi';
 
 const menuItems = [
   { icon: Heart, label: 'My Wishlist', path: '/wishlist' },
@@ -13,6 +14,7 @@ const menuItems = [
   { icon: Package, label: 'My Orders', path: '/orders' },
   { icon: CreditCard, label: 'Payment Methods', path: '/payment-methods' },
   { icon: HelpCircle, label: 'Help & Support', path: '/support' },
+  { icon: Star, label: 'Rate the App', path: '/review' },
   { icon: Settings, label: 'Settings', path: '/settings' },
 ];
 
@@ -21,10 +23,13 @@ export default function ProfilePage() {
   const { user, isAuthenticated, signOut } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [points, setPoints] = useState<number | null>(null);
 
   useEffect(() => {
     if (isAuthenticated) {
       loadProfile();
+      // Balance for the Rewards card; the card still works if the rewards service is unreachable
+      rewardsApi.get({ limit: 1 }).then((r) => setPoints(r.balance)).catch(() => {});
     } else {
       setIsLoading(false);
     }
@@ -101,6 +106,28 @@ export default function ProfilePage() {
           </Button>
         </div>
       </motion.div>
+
+      {/* Rewards */}
+      <motion.button
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.05 }}
+        onClick={() => navigate('/rewards')}
+        className="mx-4 mt-4 w-[calc(100%-2rem)] flex items-center gap-4 rounded-2xl p-4 text-left text-white"
+        style={{ background: 'linear-gradient(140deg,#0B6E52,#0A3C63)', boxShadow: '0 12px 22px -14px rgba(6,39,74,.9)' }}
+      >
+        <div className="w-11 h-11 rounded-xl flex items-center justify-center bg-white/15">
+          <Sparkles className="w-5 h-5 text-[#F5B83D]" />
+        </div>
+        <div className="flex-1">
+          <p className="font-display font-semibold">Rewards</p>
+          <p className="text-xs text-[#8FB6B0]">Earn points · monthly lucky spin</p>
+        </div>
+        {points !== null && (
+          <span className="font-mono-v3 font-bold text-sm px-2.5 py-1 rounded-full bg-white/15 tabular-nums">{points.toLocaleString()} pts</span>
+        )}
+        <ChevronRight className="w-5 h-5 text-white/70" />
+      </motion.button>
 
       {/* Menu Items */}
       <motion.div

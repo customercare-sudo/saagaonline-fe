@@ -5,15 +5,22 @@ Live site: **shop.saagaonline.com** (AWS Amplify app ID: `d3pnp214jcxu68`, branc
 
 ---
 
-## Current Status (as of 2026-08-07)
+## Current Status (as of 2026-09-28)
 
 - **Live on production (Amplify job 50, SUCCEED):** all three search bugs below are fixed and verified live — see Known Issues #14 and #15.
   - Job 48: cache-stampede race condition fix (`getAllCached()` in-flight-promise dedup).
   - Job 49: cold-cache prefetch + loading spinner (`HomePage.tsx`, `SearchPage.tsx`).
   - Job 50: dropdown-clipping fix — the actual root cause of "search dropdown hidden/behind" (`SearchPage.tsx` restructured so `v3-header`'s `overflow: hidden` no longer clips the dropdown).
-- **Not yet committed to git** — all of the above was deployed straight to Amplify via zip upload (per this project's no-webhook workflow); nothing has been committed. `git status` currently shows all these files modified/untracked. Commit only if/when explicitly asked.
+- **Live on staging (`shop-staging.saagaonline.com`, Amplify branch `staging`, job 4, SUCCEED)** — see "Staging Environment" section below for how it's set up. Deployed there, on top of the base staging env wiring, four `CategoryProductsPage.tsx` / `HomePage.tsx` / `ProductCard.tsx` changes requested for staging only (not on `main`/production):
+  1. Search bar with live autosuggest dropdown added to `CategoryProductsPage.tsx` (same `searchLocal`-backed pattern as `SearchAutosuggest.tsx`, styled for the light (non-`v3-header`) container it lives in).
+  2. "Load More" list + scroll position now both survive a product-detail visit + back navigation: `categoryPageCache` (module-level `Map` in `CategoryProductsPage.tsx`, keyed by `category::subcategory`) caches the loaded products/`lastKey`, and now also the `scrollY` at the moment a product card is tapped (via `goToProduct()`), restored via `pendingScrollRef` + `requestAnimationFrame` once the cached list re-renders. (First version only fixed the list restoring, not the scroll position — that was the actual user-visible complaint: the list was there, but reset to the top, making it look like the "Load More" progress was lost.)
+  3. Out-of-stock products show a gray "OUT OF STOCK" badge + grayscale image in `ProductCard.tsx`, and "Unavailable" instead of an add-to-cart control.
+  4. `HomePage.tsx` quick actions: "Recent" sorts client-side by real `createdAt` (backend `sort` param is a no-op); "Deals" shows an honest "No deals right now — check back soon!" empty state since 0 of ~1,916 catalog products are actually flagged featured/discounted (a data issue, not fixable from the frontend — confirmed with the user rather than faking data).
+  - Deploy sequence used: `npm run build:staging` → zip via the Python script → `create-deployment`/upload/`start-deployment` against `--branch-name staging` (same app ID `d3pnp214jcxu68`). See "Staging Environment" section for the full command block.
+- **Not yet committed to git** — all of the above (both production-job-50 work and all staging work) was deployed straight to Amplify via zip upload (per this project's no-webhook workflow); nothing has been committed. Current local branch is `staging`. `git status` currently shows the same set of files modified/untracked as before (`CLAUDE.md`, `package.json`, `src/components/LampHero.tsx`, `src/components/ProductCard.tsx`, `src/components/StripeProvider.tsx`, `src/contexts/AuthContext.tsx`, `src/lib/api.ts`, `src/lib/auth.ts`, `src/pages/AuthPage.tsx`, `src/pages/CategoryProductsPage.tsx`, `src/pages/CheckoutPage.tsx`, `src/pages/HomePage.tsx`, `src/pages/OrderDetailPage.tsx`), plus `.env.staging` (gitignored). Commit only if/when explicitly asked.
 - **Outstanding, not yet actioned:** `lambda-env-orders.json` in the repo root contains a live plaintext `STRIPE_SECRET_KEY`. Should be removed/relocated outside the repo — flagged but no instruction yet to act on it.
 - Untracked cruft in repo root from past sessions (zip bundles, `failedpay.jpg`, etc.) — not cleaned up, not blocking anything.
+- **Resuming after a restart:** nothing needs to be redone — the staging site above is already live with all 4 changes. To keep iterating on staging, stay on git branch `staging` (already checked out) and use the "Deploying to staging" command block below. No pending/unfinished deploy or half-applied change as of this status line.
 
 ---
 
@@ -87,6 +94,34 @@ aws amplify list-jobs --app-id d3pnp214jcxu68 --branch-name main --max-results 1
 | `d3pnp214jcxu68` | shop.saagaonline.com | **Correct deploy target** |
 | `d1qoyvvxtblfnt` | saagaonline.com | Marketing site — do NOT deploy here |
 | `d10m42cvky31ue` | (no custom domain) | Old/test app — do NOT deploy here |
+
+---
+
+## Staging Environment
+
+Live at **shop-staging.saagaonline.com** — same Amplify app (`d3pnp214jcxu68`), separate branch `staging`, pointing at the staging backend (`https://oya9cp77oa.execute-api.ap-southeast-1.amazonaws.com/staging`).
+
+- **Git branch:** `staging` (local repo). Code is otherwise identical to `main` — staging is purely a config/env difference, not a code fork.
+- **Env file:** `.env.staging` (gitignored, like all `.env.*` — same posture as the hardcoded dev values already committed elsewhere in this repo; nothing in it is a true secret). Holds `VITE_API_URL`, `VITE_API_KEY`, `VITE_COGNITO_USER_POOL_ID`, `VITE_COGNITO_CLIENT_ID`, `VITE_AWS_REGION`, `VITE_STRIPE_PUBLISHABLE_KEY`.
+- **Config wiring:** `src/lib/api.ts` (`BASE_URL`, `apiKey`), `src/lib/auth.ts` (`COGNITO_CONFIG`), and `src/components/StripeProvider.tsx` (`STRIPE_PUBLISHABLE_KEY`) all read `import.meta.env.VITE_*` first, falling back to the existing hardcoded dev/prod literal if unset — so building without `--mode staging` behaves exactly as before.
+- **Stripe key is a placeholder:** `pk_test_STAGING_PLACEHOLDER`. The staging backend's `STRIPE_SECRET_KEY` is also a dummy placeholder — `/payment/intent` and `/payment/confirm` will fail on staging until real Stripe test-mode keys are wired up on both ends. Expected; not a bug.
+- **DNS:** `shop-staging.saagaonline.com` CNAME → `d1ivxw9zonujqr.cloudfront.net` (Route53 zone `Z0817140R5I6R7XJE2XW`), added via `aws amplify update-domain-association` + `aws route53 change-resource-record-sets`. Same CloudFront distribution/cert as prod (Amplify's managed cert already covers the added subdomain — no new ACM validation needed).
+
+### Deploying to staging
+
+```bash
+git checkout staging
+npm run build:staging     # vite build --mode staging → reads .env.staging
+
+# Zip with the same Python script as the prod deploy sequence, then:
+$url = (aws amplify create-deployment --app-id d3pnp214jcxu68 --branch-name staging --output json | ConvertFrom-Json).zipUploadUrl
+Invoke-WebRequest -Uri $url -Method Put -InFile "deploy-staging.zip" -ContentType "application/zip" | Select-Object -ExpandProperty StatusCode
+
+aws amplify list-jobs --app-id d3pnp214jcxu68 --branch-name staging --max-results 1 --query "jobSummaries[0].{jobId:jobId,status:status}" --output json
+aws amplify start-deployment --app-id d3pnp214jcxu68 --branch-name staging --job-id <JOB_ID>
+```
+
+Local dev against staging: `npm run dev:staging`.
 
 ---
 
@@ -288,6 +323,33 @@ foreach ($fn in @("createOrder","getOrders","getOrderById","cancelOrder","update
 2. **Real clipping bug (the actual "hidden behind" cause):** `.v3-header` (`src/index.css`) has `overflow: hidden` for its decorative gradient. In `SearchPage.tsx` the dropdown was nested *inside* that same `v3-header` element, so it rendered in the DOM (passed DOM-presence checks) but was visually clipped by the header's own box — invisible even though "working." `SearchAutosuggest.tsx` on the homepage never hit this because it isn't placed inside a `v3-header` box there.
    **Fix in `SearchPage.tsx`:** restructured so `v3-header`'s overflow-hidden box wraps only the search form; the dropdown now lives in the outer (non-clipping) `relative` container (which still wraps both so the existing click-outside handler keeps working), positioned `absolute top-full left-4 right-4`. Deployed as Amplify job 50.
 **Lesson:** DOM-presence checks (`document.querySelectorAll('.v3-card').length`) are not sufficient to verify a dropdown/overlay is actually visible — always confirm with an actual screenshot when debugging "invisible" UI, since clipping/stacking bugs pass presence checks but fail visually.
+
+### 16. PayNow keeps breaking again after it was already fixed ⚠️ RECURRING
+**Symptom:** PayNow checkout shows "Retry" / no QR — repeatedly, weeks after it was "fixed". Appears (misleadingly) to correlate with frontend Amplify deploys.
+
+**Root cause — the frontend deploy is NOT the cause.** The zero-dependency PayNow `payment.js` only ever existed as a hand-uploaded zip (`lambda-zero.zip`). It was **never written back into the backend source repo** at `E:\mobilesaaga\backend` (service `saaga-online-api`). So any `serverless deploy` of the backend redeploys the whole CloudFormation stack and overwrites both payment Lambdas with the stale `src/handlers/payment.js` from that repo, which:
+- has **no PayNow branch at all** → `paymentMethodType: 'paynow'` is ignored, a plain card intent is created, no `qrImageUrl` is returned → frontend shows Retry;
+- uses the `stripe` npm package + Secrets Manager (`STRIPE_SECRET_ARN`);
+- has a `confirmPayment` that expects a **full order payload and creates an order**, instead of returning `{status, amount, currency}` for polling.
+
+`serverless.yml` `provider.environment` also sets `STRIPE_SECRET_ARN` but **not** `STRIPE_SECRET_KEY`, so a stack deploy resets the env vars too.
+
+**Confirmed instance:** CloudTrail `UpdateFunctionCode` events, user `iamadmin`, userAgent `cloudformation.amazonaws.com`, 2026-09-14T19:09 UTC — every `saaga-online-api-dev-*` function redeployed at once. Code size on the payment Lambdas went 1,887 bytes → 20,967,324 bytes.
+
+**Immediate fix (restores PayNow in ~2 min):**
+```powershell
+aws lambda update-function-code --function-name saaga-online-api-dev-createPaymentIntent --zip-file fileb://E:\slumber-cart-pro\lambda-zero.zip
+aws lambda update-function-code --function-name saaga-online-api-dev-confirmPayment      --zip-file fileb://E:\slumber-cart-pro\lambda-zero.zip
+```
+Then confirm env still has `STRIPE_SECRET_KEY` + `REGION`, and verify with a direct invoke — a healthy PayNow response contains `qrImageUrl`, and `confirmPayment` returns `{"status":"requires_action",...}`.
+
+**Diagnostic tell:** `CodeSize` on the payment Lambdas. `1887` = correct zero-dep build. ~21 MB = clobbered by a backend stack deploy.
+
+**Update 2026-10-21 — it broke again after the consent deploy (Lambdas redeployed 2026-10-20 18:10 UTC).** The backend repo's `payment.js` had grown (min order, consent, pending checkouts, webhook) but still had **no PayNow branch**, and its `confirmPayment` was the old "confirm + create order" version that answers the QR screen's `{ paymentIntentId }`-only poll with `400 items are required`. Hot-fixed by patching the *current* deployed package (not the old `lambda-zero.zip`, which would drop the new features): PayNow branch in `createPaymentIntent` (create + confirm, returns `qrImageUrl`) and a status-check mode in `confirmPayment` (no `items`/`shippingAddress` → returns `{status, amount, currency}`, 403 if the intent belongs to another user). Patched file: `backend-patches/payment.js`.
+
+**Update 2026-11-14 — it broke a third time (a backend stack deploy on 2026-11-02 17:17 UTC reset both payment Lambdas to the repo version, 29.4 MB).** Fixed by taking the *currently deployed* package, replacing only `src/handlers/payment.js` with `backend-patches/payment.js` (verified: the patch is exactly the deployed file + PayNow branch + status-check mode, nothing else differs), and updating both Lambdas (new CodeSize 26,369,341). Verified with direct invokes: `createPaymentIntent` (`paymentMethodType:'paynow'`, amount 90) returned a `qrImageUrl`; `confirmPayment` with `{paymentIntentId}` returned `{"status":"requires_action",...}`. NOTE: the current backend reads the Stripe key from Secrets Manager (`STRIPE_SECRET_ARN` → `saaga-online-api/stripe-secret-key`), so a missing `STRIPE_SECRET_KEY` env var is expected and NOT a symptom. Backup of the clobbered package: `%TEMP%\pi-check\backup-2026-11-02-clobbered.zip`. A throwaway unpaid $90 PayNow intent (user `healthcheck-claude`) was left in live Stripe from the test; it expires on its own.
+
+**Permanent fix (STILL NOT applied in the backend repo):** copy `backend-patches/payment.js` over `src/handlers/payment.js` in `E:\mobilesaaga\backend`. Until that is done, **PayNow will break again on every backend `serverless deploy`.** Quick check after any backend deploy: `createPaymentIntent` with `paymentMethodType: 'paynow'` must return a `qrImageUrl`.
 
 ---
 

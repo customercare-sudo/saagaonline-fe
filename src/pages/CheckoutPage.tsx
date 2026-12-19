@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { MapPin, CreditCard, ChevronRight, Check, Truck, Calendar, Tag, X, Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { AddressCard } from '@/components/AddressCard';
@@ -10,11 +10,15 @@ import { Label } from '@/components/ui/label';
 import { StripeProvider } from '@/components/StripeProvider';
 import { StripeCardForm } from '@/components/StripeCardForm';
 import { PayNowQRDisplay } from '@/components/PayNowQRDisplay';
-import { addressesApi, ordersApi, paymentApi, shippingDatesApi, couponsApi, promotionsApi, Address, CouponValidationResponse, ActivePromotionResponse } from '@/lib/api';
+import { MIN_ORDER_AMOUNT } from '@/lib/constants';
+import { requestConsent } from '@/lib/consent';
+import { clearPendingPayNow, savePendingPayNow } from '@/lib/pendingPayNow';
+import { addressesApi, ordersApi, paymentApi, shippingDatesApi, couponsApi, promotionsApi, ApiError, Address, CouponValidationResponse, ActivePromotionResponse, PromotionItem } from '@/lib/api';
 import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { format, parseISO } from 'date-fns';
+import { formatEtaRange } from '@/lib/utils';
 
 type CheckoutStep = 'address' | 'payment' | 'review';
 type PaymentMethod = 'stripe' | 'paynow';
@@ -59,13 +63,47 @@ export default function CheckoutPage() {
       });
   }, []);
 
-  const promotion = activePromotion?.promotion ?? null;
+  // Backend can return several concurrently-active promos (`promotions`), with
+  // `promotion` as just one of them mirrored for back-compat — it does NOT
+  // adjust based on cart total, so relying on it alone means any promo other
+  // than the one it happens to mirror can never auto-apply. Pick for ourselves:
+  // among promos the cart currently clears, auto-apply whichever gives the
+  // biggest discount; if none qualify yet, surface the closest one to unlock
+  // (lowest minimum spend) for the "add $X more" nudge below.
+  const promotionCandidates: PromotionItem[] = (
+    activePromotion?.promotions?.length ? activePromotion.promotions : activePromotion?.promotion ? [activePromotion.promotion] : []
+  ).filter((p) => p.code && p.autoApply !== false && !p.soldOut);
+
+  const promoRemainingOf = (p: PromotionItem) =>
+    p.remaining ?? (p.usageLimit != null && p.usageCount != null ? Math.max(p.usageLimit - p.usageCount, 0) : null);
+  const promoMinOf = (p: PromotionItem) => p.minPurchaseAmount ?? p.minOrderAmount ?? 0;
+  const promoBenefitOf = (p: PromotionItem) => {
+    if (p.discountType === 'percentage') {
+      const pct = (total * (p.discountValue ?? 0)) / 100;
+      return p.maxDiscountAmount != null ? Math.min(pct, p.maxDiscountAmount) : pct;
+    }
+    return p.maxDiscountAmount != null ? Math.min(p.discountValue ?? 0, p.maxDiscountAmount) : (p.discountValue ?? 0);
+  };
+
+  const eligiblePromotions = promotionCandidates.filter((p) => {
+    const remaining = promoRemainingOf(p);
+    return remaining === null || remaining > 0;
+  });
+  const qualifyingPromotions = eligiblePromotions.filter((p) => total >= promoMinOf(p));
+
+  const promotion =
+    qualifyingPromotions.length > 0
+      ? qualifyingPromotions.reduce((best, p) => (promoBenefitOf(p) > promoBenefitOf(best) ? p : best))
+      : eligiblePromotions.length > 0
+        ? eligiblePromotions.reduce((closest, p) => (promoMinOf(p) < promoMinOf(closest) ? p : closest))
+        : null;
+
   const promoMinAmount = promotion?.minPurchaseAmount ?? promotion?.minOrderAmount ?? null;
-  const promoUsageLimit = activePromotion?.usageLimit ?? promotion?.usageLimit ?? null;
-  const promoUsageCount = activePromotion?.usageCount ?? promotion?.usageCount ?? null;
+  const promoUsageLimit = promotion?.usageLimit ?? activePromotion?.usageLimit ?? null;
+  const promoUsageCount = promotion?.usageCount ?? activePromotion?.usageCount ?? null;
   const promoRemaining =
-    activePromotion?.remaining ??
     promotion?.remaining ??
+    activePromotion?.remaining ??
     (promoUsageLimit != null && promoUsageCount != null ? Math.max(promoUsageLimit - promoUsageCount, 0) : null);
 
   // Auto-apply the launch promo once cart total clears its minimum, if eligible.
@@ -151,15 +189,60 @@ export default function CheckoutPage() {
     try {
       const discountAmount = appliedCoupon?.discount?.discountAmount || 0;
       const finalTotal = total - discountAmount;
-      const result = await paymentApi.createIntent(finalTotal, 'sgd', paymentMethod === 'paynow' ? 'paynow' : undefined);
+      const checkout = selectedAddress
+        ? {
+            items: items.map((item) => ({
+              productId: item.productId,
+              name: item.product?.name || '',
+              price: item.product?.price || 0,
+              imageUrl: item.product?.imageUrl || '',
+              quantity: item.quantity,
+              subtotal: item.subtotal || (item.product?.price || 0) * item.quantity,
+            })),
+            shippingAddress: {
+              fullName: selectedAddress.fullName,
+              addressLine1: selectedAddress.addressLine1,
+              addressLine2: selectedAddress.addressLine2,
+              city: selectedAddress.city,
+              postalCode: selectedAddress.postalCode,
+              phone: selectedAddress.phone,
+            },
+            notes: orderNotes,
+            scheduledDeliveryDate: nextShippingDate,
+            couponId: appliedCoupon?.coupon?.couponId,
+            couponCode: appliedCoupon?.coupon?.code,
+            discountAmount,
+          }
+        : undefined;
+      const result = await paymentApi.createIntent(finalTotal, 'sgd', paymentMethod === 'paynow' ? 'paynow' : undefined, checkout);
       if (!result.clientSecret) throw new Error('No client secret returned from payment API');
       setClientSecret(result.clientSecret);
       setPaymentIntentId(result.paymentIntentId);
       if (paymentMethod === 'paynow') {
         setPayNowQrUrl(result.qrImageUrl || null);
         setPayNowHostedUrl(result.hostedInstructionsUrl || null);
+        // The customer pays in their bank app, which can background/kill this page. Park the
+        // order so PendingPayNowRecovery can still create it when they come back.
+        if (checkout && result.paymentIntentId) {
+          savePendingPayNow({
+            paymentIntentId: result.paymentIntentId,
+            createdAt: Date.now(),
+            orderData: { ...checkout, paymentMethod: 'paynow', totalAmount: finalTotal, subtotal: total },
+          });
+        }
       }
     } catch (error) {
+      if (error instanceof ApiError && error.code === 'CONSENT_REQUIRED') {
+        // Server has no (current) agreement on record: bring the consent screen back up
+        toast.error('Please agree to the Terms of Service and Privacy Policy to place an order.');
+        requestConsent();
+        return;
+      }
+      if (error instanceof ApiError && error.code === 'MIN_ORDER_NOT_MET') {
+        toast.error(error.message || `Minimum order is $${MIN_ORDER_AMOUNT}. Please add more items to your cart.`, { duration: 8000 });
+        navigate('/cart');
+        return;
+      }
       const msg = error instanceof Error ? error.message : String(error);
       console.error('Failed to create payment intent:', msg);
       toast.error(`Payment setup failed: ${msg}`);
@@ -180,6 +263,10 @@ export default function CheckoutPage() {
       return;
     }
     if (!isCartLoading && items.length === 0) {
+      navigate('/cart');
+      return;
+    }
+    if (!isCartLoading && total < MIN_ORDER_AMOUNT) {
       navigate('/cart');
       return;
     }
@@ -259,6 +346,7 @@ export default function CheckoutPage() {
       };
 
       const orderRes = await ordersApi.create(orderData);
+      clearPendingPayNow(stripePaymentIntentId);
       await clearCart();
       toast.success('Order placed successfully!');
       navigate(`/orders/${orderRes.order.orderId}`);
@@ -455,10 +543,10 @@ export default function CheckoutPage() {
                     <Truck className="w-5 h-5 text-[#0FB981]" />
                   </div>
                   <div>
-                    <p className="text-xs text-[#6D8F89]">Estimated Delivery</p>
+                    <p className="text-xs text-[#6D8F89]">ETA</p>
                     <div className="flex items-center gap-2">
                       <Calendar className="w-4 h-4 text-[#0FB981]" />
-                      <span className="font-semibold text-[#07302A]">{formatShippingDate(nextShippingDate)}</span>
+                      <span className="font-semibold text-[#07302A]">{formatEtaRange(nextShippingDate)}</span>
                     </div>
                   </div>
                 </div>
@@ -620,6 +708,12 @@ export default function CheckoutPage() {
                 onChange={(e) => setOrderNotes(e.target.value)}
               />
             </div>
+
+            <p className="text-xs text-center text-[#6D8F89] px-2">
+              By placing this order you agree to our{' '}
+              <Link to="/terms" className="text-[#0FB981] underline">Terms of Service</Link> and{' '}
+              <Link to="/privacy" className="text-[#0FB981] underline">Privacy Policy</Link>.
+            </p>
 
             {/* Payment section */}
             <div>

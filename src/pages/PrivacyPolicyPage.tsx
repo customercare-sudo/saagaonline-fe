@@ -5,7 +5,7 @@ export default function PrivacyPolicyPage() {
     <div className="min-h-screen pb-20" style={{ background: 'var(--sheet)' }}>
       <PageHeader title="Privacy Policy" showBack />
       <div className="max-w-2xl mx-auto px-4 py-6 space-y-6 text-sm leading-relaxed text-[#07302A]">
-        <p className="text-[#6D8F89]">Last updated: July 12, 2026</p>
+        <p className="text-[#6D8F89]">Last updated: October 24, 2026</p>
 
         <p>
           Saaga Online ("we", "us", "our") operates the shop.saagaonline.com website and the
@@ -32,6 +32,10 @@ export default function PrivacyPolicyPage() {
             <li>To send order confirmations and delivery updates</li>
             <li>To provide customer support</li>
             <li>To improve our products and service</li>
+            <li>
+              To run the rewards programme (points, monthly spin and invite rewards) and to detect misuse, for example by
+              comparing phone numbers and delivery addresses between an inviter and the friend they invite
+            </li>
           </ul>
         </section>
 

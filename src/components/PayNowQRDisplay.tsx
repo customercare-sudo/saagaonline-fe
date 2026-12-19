@@ -30,20 +30,43 @@ export function PayNowQRDisplay({ qrImageUrl, hostedInstructionsUrl, paymentInte
       }
     }, 1000);
 
-    pollRef.current = setInterval(async () => {
+    let inFlight = false;
+    let done = false;
+    const poll = async () => {
+      if (inFlight || done) return;
+      inFlight = true;
       try {
         const result = await paymentApi.confirm(paymentIntentId);
-        if ((result as any).status === 'succeeded') {
+        if ((result as any).status === 'succeeded' && !done) {
+          done = true;
           clearInterval(pollRef.current!);
           clearInterval(timerRef.current!);
           onSuccess(paymentIntentId);
         }
-      } catch {}
-    }, 3000);
+      } catch (err) {
+        console.error('PayNow status check failed:', err);
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    pollRef.current = setInterval(poll, 3000);
+
+    // Timers are throttled/frozen while the customer is in their bank app — check straight
+    // away when they come back instead of waiting for the next tick.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') poll();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', poll);
+    window.addEventListener('pageshow', poll);
 
     return () => {
       clearInterval(timerRef.current!);
       clearInterval(pollRef.current!);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', poll);
+      window.removeEventListener('pageshow', poll);
     };
   }, []);
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
-import { MessageCircle, Phone, Mail, HelpCircle, Package, CreditCard, MapPin, User, Truck, XCircle } from 'lucide-react';
+import { MessageCircle, Mail, HelpCircle, Package, CreditCard, MapPin, User, Truck, XCircle } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -158,13 +158,15 @@ export default function SupportPage() {
           className="grid grid-cols-2 gap-3"
         >
           <a
-            href="tel:+6589672918"
+            href="https://wa.me/6589672918"
+            target="_blank"
+            rel="noopener noreferrer"
             className="v3-card p-4 flex flex-col items-center gap-2 hover:bg-[#0FB981]/5 transition-colors"
           >
             <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: 'rgba(15,185,129,.1)' }}>
-              <Phone className="w-5 h-5 text-[#0FB981]" />
+              <MessageCircle className="w-5 h-5 text-[#0FB981]" />
             </div>
-            <span className="font-medium text-sm text-[#07302A]">Call Us</span>
+            <span className="font-medium text-sm text-[#07302A]">WhatsApp Us</span>
           </a>
           <a
             href="mailto:customercare@saagaonline.com"

@@ -1,9 +1,25 @@
-const BASE_URL = 'https://cfrgxy85j4.execute-api.ap-southeast-1.amazonaws.com/dev';
+const BASE_URL = import.meta.env.VITE_API_URL || 'https://cfrgxy85j4.execute-api.ap-southeast-1.amazonaws.com/dev';
+// Rewards/points is a separate API (own Gateway), authorised by the same Cognito pool
+const REWARDS_BASE_URL = import.meta.env.VITE_REWARDS_API_URL || 'https://e9m93l9ca5.execute-api.ap-southeast-1.amazonaws.com/dev';
 
 import { authService } from './auth';
 
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code?: string,
+    message?: string,
+    public readonly body?: unknown
+  ) {
+    super(message || `API Error: ${status}`);
+    this.name = 'ApiError';
+  }
+}
+
 class ApiClient {
-  private readonly apiKey = 'PS6yscP59p41QJb30ZYQGkIhAcVzgCwaSBgEqqne';
+  constructor(private readonly baseUrl: string = BASE_URL) {}
+
+  private readonly apiKey = import.meta.env.VITE_API_KEY || 'PS6yscP59p41QJb30ZYQGkIhAcVzgCwaSBgEqqne';
 
   private async ensureFreshToken(requiresAuth: boolean): Promise<void> {
     if (!requiresAuth) return;
@@ -40,7 +56,7 @@ class ApiClient {
     await this.ensureFreshToken(requiresAuth);
     const headers = this.getBaseHeaders(requiresAuth);
 
-    const response = await fetch(`${BASE_URL}${endpoint}`, { headers });
+    const response = await fetch(`${this.baseUrl}${endpoint}`, { headers });
     if (!response.ok) {
       throw new Error(`API Error: ${response.status}`);
     }
@@ -51,13 +67,15 @@ class ApiClient {
     await this.ensureFreshToken(requiresAuth);
     const headers = this.getBaseHeaders(requiresAuth);
 
-    const response = await fetch(`${BASE_URL}${endpoint}`, {
+    const response = await fetch(`${this.baseUrl}${endpoint}`, {
       method: 'POST',
       headers,
       body: JSON.stringify(data),
     });
     if (!response.ok) {
-      throw new Error(`API Error: ${response.status}`);
+      // Surface the backend's structured error (e.g. MIN_ORDER_NOT_MET) when there is one
+      const body = await response.json().catch(() => null);
+      throw new ApiError(response.status, body?.code, body?.message || body?.error, body);
     }
     return response.json();
   }
@@ -66,7 +84,7 @@ class ApiClient {
     await this.ensureFreshToken(requiresAuth);
     const headers = this.getBaseHeaders(requiresAuth);
 
-    const response = await fetch(`${BASE_URL}${endpoint}`, {
+    const response = await fetch(`${this.baseUrl}${endpoint}`, {
       method: 'PUT',
       headers,
       body: JSON.stringify(data),
@@ -81,7 +99,7 @@ class ApiClient {
     await this.ensureFreshToken(requiresAuth);
     const headers = this.getBaseHeaders(requiresAuth);
 
-    const response = await fetch(`${BASE_URL}${endpoint}`, {
+    const response = await fetch(`${this.baseUrl}${endpoint}`, {
       method: 'DELETE',
       headers,
     });
@@ -93,15 +111,55 @@ class ApiClient {
 }
 
 export const api = new ApiClient();
+export const rewardsClient = new ApiClient(REWARDS_BASE_URL);
 
 let _allProductsCache: Product[] | null = null;
 let _allProductsCacheTime = 0;
 let _allProductsInflight: Promise<Product[]> | null = null;
 const PRODUCTS_CACHE_TTL = 5 * 60 * 1000;
 
+// The backend returns `price` as the LIST price and puts the sale price in
+// `discountedPrice` (hasDiscount/discountPercent set). Most of the UI, the cart
+// and checkout read `price`, so fold the sale price into it here: `price` becomes
+// what the customer pays and `originalPrice` keeps the struck-through list price.
+// Idempotent — an already-normalized product is returned unchanged.
+// Cart/wishlist items carry the raw DB product (no computed discountedPrice), so
+// fall back to deriving it from discountPercent when the field is absent.
+export function normalizeProduct<T extends Product>(p: T): T {
+  if (!p || typeof p.price !== 'number') return p;
+  const percent = p.discountPercent || 0;
+  const discounted =
+    typeof p.discountedPrice === 'number'
+      ? p.discountedPrice
+      : percent > 0
+        ? parseFloat((p.price * (1 - percent / 100)).toFixed(2))
+        : p.price;
+  if (discounted > 0 && discounted < p.price) {
+    return {
+      ...p,
+      originalPrice: p.price,
+      discountedPrice: discounted,
+      price: discounted,
+      hasDiscount: true,
+      discount: percent || Math.round((1 - discounted / p.price) * 100),
+    };
+  }
+  return p;
+}
+
+export const normalizeProducts = (list: Product[] | undefined): Product[] => (list || []).map(normalizeProduct);
+
+export const isInStock = (p: Product) => p.inStock !== false && p.stock > 0;
+export const isOnDeal = (p: Product) => !!p.originalPrice && p.originalPrice > p.price;
+
+const normalizeProductsResponse = (res: ProductsResponse): ProductsResponse => ({
+  ...res,
+  products: normalizeProducts(res.products),
+});
+
 // Products API
 export const productsApi = {
-  getAll: (params?: { limit?: number; category?: string; featured?: boolean; sort?: string; lastKey?: string }) => {
+  getAll: async (params?: { limit?: number; category?: string; featured?: boolean; sort?: string; lastKey?: string }) => {
     const searchParams = new URLSearchParams();
     if (params?.limit) searchParams.set('limit', params.limit.toString());
     if (params?.category) searchParams.set('category', params.category);
@@ -109,7 +167,7 @@ export const productsApi = {
     if (params?.sort) searchParams.set('sort', params.sort);
     if (params?.lastKey) searchParams.set('lastKey', params.lastKey);
     const query = searchParams.toString();
-    return api.get<ProductsResponse>(`/products${query ? `?${query}` : ''}`, false);
+    return normalizeProductsResponse(await api.get<ProductsResponse>(`/products${query ? `?${query}` : ''}`, false));
   },
   getAllCached: (): Promise<Product[]> => {
     if (_allProductsCache && Date.now() - _allProductsCacheTime < PRODUCTS_CACHE_TTL) {
@@ -140,7 +198,7 @@ export const productsApi = {
   },
   searchLocal: async (q: string, limit?: number): Promise<Product[]> => {
     const lower = q.toLowerCase();
-    const all = await productsApi.getAllCached();
+    const all = (await productsApi.getAllCached()).filter(isInStock);
     const nameMatches = all.filter((p) => p.name.toLowerCase().includes(lower));
     const otherMatches = all.filter(
       (p) =>
@@ -152,13 +210,14 @@ export const productsApi = {
     const results = [...nameMatches, ...otherMatches];
     return limit ? results.slice(0, limit) : results;
   },
-  getById: (id: string) => api.get<Product>(`/products/${id}`, false),
-  search: (q: string, limit?: number) => {
+  getById: async (id: string) => normalizeProduct(await api.get<Product>(`/products/${id}`, false)),
+  search: async (q: string, limit?: number) => {
     const params = new URLSearchParams({ q });
     if (limit) params.set('limit', limit.toString());
-    return api.get<ProductsResponse>(`/products/search?${params}`, false);
+    return normalizeProductsResponse(await api.get<ProductsResponse>(`/products/search?${params}`, false));
   },
-  getByCategory: (category: string) => api.get<ProductsResponse>(`/products/category/${category}`, false),
+  getByCategory: async (category: string) =>
+    normalizeProductsResponse(await api.get<ProductsResponse>(`/products/category/${category}`, false)),
 };
 
 // Categories API
@@ -168,7 +227,24 @@ export const categoriesApi = {
 
 // Cart API
 export const cartApi = {
-  get: () => api.get<CartResponse>('/cart', true),
+  get: async () => {
+    const cart = await api.get<CartResponse>('/cart', true);
+    // Server totals use the list price; reprice with the discounted price so the
+    // cart, checkout and payment amount match what the product cards showed.
+    const items = (cart.items || []).map((item) => {
+      if (!item.product) return item;
+      const product = normalizeProduct(item.product);
+      return product === item.product
+        ? item
+        : { ...item, product, subtotal: parseFloat((product.price * item.quantity).toFixed(2)) };
+    });
+    const repriced = items.some((item, i) => item !== cart.items[i]);
+    return {
+      ...cart,
+      items,
+      total: repriced ? parseFloat(items.reduce((sum, i) => sum + (i.subtotal || 0), 0).toFixed(2)) : cart.total,
+    };
+  },
   add: (productId: string, quantity: number) => api.post<CartItemResponse>('/cart', { productId, quantity }),
   update: (productId: string, quantity: number) => api.put<CartItemResponse>(`/cart/${productId}`, { quantity }),
   remove: (productId: string) => api.delete<{ message: string }>(`/cart/${productId}`),
@@ -176,9 +252,25 @@ export const cartApi = {
   moveToWishlist: (productId: string) => api.post<WishlistItemResponse>(`/cart/${productId}/move-to-wishlist`, {}),
 };
 
+// App/store reviews (one review per user; POST creates or updates it)
+export interface AppReview {
+  rating: number;
+  comment?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export const reviewsApi = {
+  getMine: () => api.get<{ review: AppReview | null }>('/reviews/me', true),
+  submit: (data: { rating: number; comment?: string }) => api.post<{ message?: string; review?: AppReview }>('/reviews', data),
+};
+
 // Wishlist API
 export const wishlistApi = {
-  get: () => api.get<WishlistResponse>('/wishlist', true),
+  get: async () => {
+    const res = await api.get<WishlistResponse>('/wishlist', true);
+    return { ...res, items: (res.items || []).map((i) => (i.product ? { ...i, product: normalizeProduct(i.product) } : i)) };
+  },
   add: (productId: string) => api.post<WishlistItemResponse>('/wishlist', { productId }),
   remove: (productId: string) => api.delete<{ message: string }>(`/wishlist/${productId}`),
   clear: () => api.delete<{ message: string }>('/wishlist'),
@@ -213,8 +305,15 @@ export const promotionsApi = {
 
 // Payment API
 export const paymentApi = {
-  createIntent: (amount: number, currency = 'sgd', paymentMethodType?: string) =>
-    api.post<PaymentIntentResponse>('/payment/intent', { amount, currency, ...(paymentMethodType ? { paymentMethodType } : {}) }),
+  // `checkout` is saved server-side so the Stripe webhook can create the order
+  // even if this browser never makes it back (PayNow bank-app switch, closed tab)
+  createIntent: (amount: number, currency = 'sgd', paymentMethodType?: string, checkout?: PaymentCheckout) =>
+    api.post<PaymentIntentResponse>('/payment/intent', {
+      amount,
+      currency,
+      ...(paymentMethodType ? { paymentMethodType } : {}),
+      ...(checkout ? { checkout } : {}),
+    }),
   confirm: (paymentIntentId: string) => api.post<PaymentConfirmResponse>('/payment/confirm', { paymentIntentId }),
 };
 
@@ -230,6 +329,7 @@ export const addressesApi = {
 export const userApi = {
   getProfile: () => api.get<UserProfile>('/user/profile', true),
   updateProfile: (data: Partial<UserProfile>) => api.put<UserProfile>('/user/profile', data),
+  acceptConsent: (version: string) => api.post<ConsentResponse>('/user/consent', { version }),
 };
 
 // Shipping Dates API
@@ -267,25 +367,31 @@ export interface CouponValidationResponse {
   };
 }
 
+export interface PromotionItem {
+  couponId?: string;
+  code?: string;
+  description?: string;
+  discountType?: 'percentage' | 'fixed';
+  discountValue?: number;
+  minOrderAmount?: number;
+  minPurchaseAmount?: number;
+  maxDiscountAmount?: number;
+  autoApply?: boolean;
+  perCustomerLimit?: number;
+  usageCount?: number;
+  usageLimit?: number;
+  remaining?: number;
+  soldOut?: boolean;
+}
+
 // Shape is defensive since usage counters may come back nested under
 // `promotion` or flattened at the top level depending on backend version.
+// Newer backend also returns `promotions` (array of all active offers);
+// `promotion` stays as a mirror of `promotions[0]` for back-compat.
 export interface ActivePromotionResponse {
   active?: boolean;
-  promotion?: {
-    couponId?: string;
-    code?: string;
-    description?: string;
-    discountType?: 'percentage' | 'fixed';
-    discountValue?: number;
-    minOrderAmount?: number;
-    minPurchaseAmount?: number;
-    maxDiscountAmount?: number;
-    autoApply?: boolean;
-    perCustomerLimit?: number;
-    usageCount?: number;
-    usageLimit?: number;
-    remaining?: number;
-  } | null;
+  promotions?: PromotionItem[] | null;
+  promotion?: PromotionItem | null;
   usageCount?: number;
   usageLimit?: number;
   remaining?: number;
@@ -315,6 +421,7 @@ export interface Product {
   discount?: number;
   rating?: number;
   reviewCount?: number;
+  createdAt?: string;
 }
 
 export interface ProductsResponse {
@@ -430,6 +537,24 @@ export interface OrdersResponse {
   count: number;
 }
 
+export interface PaymentCheckout {
+  items: { productId: string; name: string; price: number; imageUrl: string; quantity: number; subtotal: number }[];
+  shippingAddress: {
+    fullName: string;
+    addressLine1: string;
+    addressLine2?: string;
+    city: string;
+    postalCode: string;
+    phone: string;
+  };
+  notes?: string;
+  shippingDateId?: string;
+  scheduledDeliveryDate?: string | null;
+  couponId?: string;
+  couponCode?: string;
+  discountAmount?: number;
+}
+
 export interface PaymentIntentResponse {
   clientSecret: string;
   paymentIntentId: string;
@@ -481,4 +606,12 @@ export interface UserProfile {
   phone?: string;
   createdAt: string;
   updatedAt: string;
+  // Terms & Privacy consent, decided by the server (read-only: never sent back in updateProfile)
+  consent?: { version: string; acceptedAt: string } | null;
+  consentRequired?: boolean;
+  currentConsentVersion?: string;
+}
+
+export interface ConsentResponse {
+  consent: { version: string; acceptedAt: string };
 }

@@ -6,7 +6,7 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, name: string, phone?: string) => Promise<void>;
+  signUp: (email: string, password: string, name: string, phone?: string) => Promise<boolean>;
   confirmSignUp: (email: string, code: string) => Promise<void>;
   signOut: () => void;
   refreshUser: () => Promise<void>;
@@ -50,7 +50,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signUp = async (email: string, password: string, name: string, phone?: string) => {
-    await authService.signUp({ email, password, name, phone });
+    const { userConfirmed } = await authService.signUp({ email, password, name, phone });
+    return userConfirmed;
   };
 
   const confirmSignUp = async (email: string, code: string) => {

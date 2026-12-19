@@ -7,8 +7,8 @@ import {
 } from 'amazon-cognito-identity-js';
 
 const COGNITO_CONFIG = {
-  UserPoolId: 'ap-southeast-1_1BQKFzF5m',
-  ClientId: '55rqmd54dphlke870t28ma9nju',
+  UserPoolId: import.meta.env.VITE_COGNITO_USER_POOL_ID || 'ap-southeast-1_1BQKFzF5m',
+  ClientId: import.meta.env.VITE_COGNITO_CLIENT_ID || '55rqmd54dphlke870t28ma9nju',
 };
 
 const userPool = new CognitoUserPool(COGNITO_CONFIG);
@@ -34,11 +34,11 @@ export interface AuthUser {
 }
 
 export const authService = {
-  signUp: (data: SignUpData): Promise<void> => {
+  signUp: (data: SignUpData): Promise<{ userConfirmed: boolean }> => {
     return new Promise((resolve, reject) => {
       // Normalize email to lowercase for case-insensitive handling
       const normalizedEmail = data.email.toLowerCase().trim();
-      
+
       const attributeList: CognitoUserAttribute[] = [
         new CognitoUserAttribute({ Name: 'email', Value: normalizedEmail }),
         new CognitoUserAttribute({ Name: 'name', Value: data.name }),
@@ -53,7 +53,9 @@ export const authService = {
           reject(err);
           return;
         }
-        resolve();
+        // With email verification disabled on the user pool, Cognito auto-confirms
+        // the user and result.userConfirmed comes back true — no code is emailed.
+        resolve({ userConfirmed: !!result?.userConfirmed });
       });
     });
   },
