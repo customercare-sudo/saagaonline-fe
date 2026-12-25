@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
-import { userApi, UserProfile } from '@/lib/api';
+import { userApi, reviewsApi, UserProfile, AppReview } from '@/lib/api';
 import { rewardsApi } from '@/lib/rewardsApi';
 
 const menuItems = [
@@ -24,14 +24,18 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [points, setPoints] = useState<number | null>(null);
+  const [myReview, setMyReview] = useState<AppReview | null>(null);
 
   useEffect(() => {
     if (isAuthenticated) {
       loadProfile();
       // Balance for the Rewards card; the card still works if the rewards service is unreachable
       rewardsApi.get({ limit: 1 }).then((r) => setPoints(r.balance)).catch(() => {});
+      // Load saved review so the menu row reflects the user's submission
+      reviewsApi.getMine().then((r) => setMyReview(r.review || null)).catch(() => {});
     } else {
       setIsLoading(false);
+      setMyReview(null);
     }
   }, [isAuthenticated]);
 
@@ -136,19 +140,37 @@ export default function ProfilePage() {
         transition={{ delay: 0.1 }}
         className="v3-card mx-4 mt-4 overflow-hidden"
       >
-        {menuItems.map((item, index) => {
+        {menuItems.map((item) => {
           const Icon = item.icon;
+          const isReviewRow = item.path === '/review';
+          const hasReview = isReviewRow && !!myReview;
+          const reviewComment = myReview?.comment?.trim();
           return (
             <button
               key={item.path}
               onClick={() => navigate(item.path)}
               className="w-full flex items-center gap-4 p-4 hover:bg-[#0FB981]/5 transition-colors border-b border-[rgba(7,48,42,.07)] last:border-b-0"
             >
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(15,185,129,.1)' }}>
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-none" style={{ background: 'rgba(15,185,129,.1)' }}>
                 <Icon className="w-5 h-5 text-[#0FB981]" />
               </div>
-              <span className="flex-1 text-left font-medium text-[#07302A]">{item.label}</span>
-              <ChevronRight className="w-5 h-5 text-[#6D8F89]" />
+              <div className="flex-1 min-w-0 text-left">
+                <span className="block font-medium text-[#07302A]">
+                  {hasReview ? 'Your Review' : item.label}
+                </span>
+                {hasReview && (
+                  <span className="block text-xs text-[#6D8F89] truncate mt-0.5">
+                    {reviewComment ? `“${reviewComment}”` : 'Tap to edit your review'}
+                  </span>
+                )}
+              </div>
+              {hasReview && myReview && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B301]/15 px-2 py-0.5 font-mono-v3 text-[11px] font-bold text-[#9A6E00] flex-none">
+                  <Star className="w-3 h-3 text-[#F5B301]" fill="currentColor" aria-hidden="true" />
+                  {myReview.rating}
+                </span>
+              )}
+              <ChevronRight className="w-5 h-5 text-[#6D8F89] flex-none" />
             </button>
           );
         })}

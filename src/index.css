@@ -541,6 +541,20 @@
 }
 @keyframes hv3-rise { to { opacity: 1; translate: 0 0; } }
 
+.review-ticker-slide {
+  animation: review-ticker-in 0.34s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes review-ticker-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .home-v3 .no-scrollbar { scrollbar-width: none; }
 .home-v3 .no-scrollbar::-webkit-scrollbar { display: none; }
 
@@ -548,7 +562,8 @@
   .home-v3 .glow-blob,
   .home-v3 .hero-rim,
   .home-v3 .lamp-glow,
-  .home-v3 .rise {
+  .home-v3 .rise,
+  .review-ticker-slide {
     animation: none !important;
   }
   .home-v3 .rise { opacity: 1; translate: 0 0; }

@@ -10,6 +10,7 @@ import { LampHero } from '@/components/LampHero';
 import { AisleRail } from '@/components/AisleRail';
 import { CartBar } from '@/components/CartBar';
 import { OrderAgain } from '@/components/OrderAgain';
+import { ReviewTicker } from '@/components/ReviewTicker';
 import { Button } from '@/components/ui/button';
 import { productsApi, categoriesApi, shippingDatesApi, promotionsApi, Product, Category, PromotionItem, isInStock, isOnDeal } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
@@ -414,7 +415,7 @@ export default function HomePage() {
           onClick={() => navigate('/rewards')}
           className="rise relative z-[2] flex items-center gap-3 text-left w-[calc(100%-40px)]"
           style={{
-            margin: '12px 20px 22px',
+            margin: '12px 20px 0',
             padding: '11px 14px',
             borderRadius: 18,
             background: 'linear-gradient(140deg, rgba(245,184,61,.2), rgba(255,255,255,.05))',
@@ -438,6 +439,11 @@ export default function HomePage() {
           )}
           <ChevronRight className="w-4 h-4 flex-none" style={{ color: 'var(--muted-d)' }} />
         </button>
+
+        {/* Auto-rotating 4+ star customer review ticker */}
+        <div className="mb-[22px]">
+          <ReviewTicker />
+        </div>
       </div>
 
       {/* ══ LIGHT SHELF ══ */}
