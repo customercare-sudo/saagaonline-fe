@@ -5,12 +5,14 @@ import { useNavigate } from 'react-router-dom';
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -312,6 +314,9 @@ export function ReviewSheet({
             <SheetTitle className="font-display font-bold text-[19px] tracking-[-.02em] text-[#07302A]">
               Customer reviews
             </SheetTitle>
+            <SheetDescription className="sr-only">
+              Ratings and written reviews from Saaga Online customers.
+            </SheetDescription>
           </SheetHeader>
           {body}
         </SheetContent>
@@ -329,6 +334,9 @@ export function ReviewSheet({
           <DialogTitle className="font-display font-bold text-[20px] tracking-[-.02em] text-[#07302A]">
             Customer reviews
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Ratings and written reviews from Saaga Online customers.
+          </DialogDescription>
         </DialogHeader>
         {body}
       </DialogContent>

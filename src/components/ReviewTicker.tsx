@@ -196,7 +196,13 @@ export function ReviewTicker() {
 
   return (
     <>
-      <div className="rise relative z-[2]" style={{ margin: '10px 20px 0' }}>
+      <div className="rise relative z-[2]" style={{ margin: '12px 20px 0' }}>
+        <div
+          className="font-mono-v3 text-[9.5px] font-semibold uppercase tracking-[.14em] mb-1.5 px-0.5"
+          style={{ color: 'var(--muted-d)' }}
+        >
+          What shoppers say
+        </div>
         <button
           type="button"
           onClick={handleOpenSheet}
