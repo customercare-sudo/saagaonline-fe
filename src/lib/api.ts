@@ -254,13 +254,55 @@ export const cartApi = {
 
 // App/store reviews (one review per user; POST creates or updates it)
 export interface AppReview {
+  id?: string;
   rating: number;
   comment?: string;
   createdAt?: string;
   updatedAt?: string;
 }
 
+export interface PublicReview {
+  id: string;
+  rating: number;
+  comment: string;
+  hasComment: boolean;
+  displayName: string;
+  createdAt: string;
+  updatedAt?: string;
+  isCurrentUser?: boolean;
+}
+
+export interface PublicReviewsPagination {
+  page: number;
+  limit: number;
+  totalCount: number;
+  totalPages: number;
+  hasMore: boolean;
+}
+
+export interface PublicReviewsSummary {
+  averageRating: number | null;
+  totalCount: number;
+  distribution: {
+    4: number;
+    5: number;
+  };
+}
+
+export interface PublicReviewsResponse {
+  reviews: PublicReview[];
+  pagination: PublicReviewsPagination;
+  summary: PublicReviewsSummary;
+}
+
 export const reviewsApi = {
+  getPublic: (params?: { page?: number; limit?: number }) => {
+    const searchParams = new URLSearchParams();
+    if (params?.page) searchParams.set('page', params.page.toString());
+    if (params?.limit) searchParams.set('limit', params.limit.toString());
+    const query = searchParams.toString();
+    return api.get<PublicReviewsResponse>(`/reviews${query ? `?${query}` : ''}`, false);
+  },
   getMine: () => api.get<{ review: AppReview | null }>('/reviews/me', true),
   submit: (data: { rating: number; comment?: string }) => api.post<{ message?: string; review?: AppReview }>('/reviews', data),
 };
